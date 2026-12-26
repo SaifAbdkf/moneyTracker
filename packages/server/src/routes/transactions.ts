@@ -25,27 +25,56 @@ transactions.get('/', async (req, res) => {
   );
 });
 
-// PATCH /api/transactions/:id  { categoryOverride: string | null }
+export const MAX_NOTE_LENGTH = 500;
+
+// PATCH /api/transactions/:id  { categoryOverride?: string | null, note?: string | null }
+// Each field is optional; null (or an empty note) removes it.
 transactions.patch('/:id', async (req, res) => {
-  const override: unknown = req.body?.categoryOverride;
-  if (override !== null && typeof override !== 'string') {
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const hasOverride = 'categoryOverride' in body;
+  const hasNote = 'note' in body;
+  const override = body.categoryOverride;
+  const note = typeof body.note === 'string' ? body.note.trim() : body.note;
+
+  if (!hasOverride && !hasNote) {
+    res.status(400).json({ error: 'Nothing to update: send categoryOverride and/or note' });
+    return;
+  }
+  if (hasOverride && override !== null && typeof override !== 'string') {
     res.status(400).json({ error: 'categoryOverride must be a string or null' });
+    return;
+  }
+  if (hasNote && note !== null && typeof note !== 'string') {
+    res.status(400).json({ error: 'note must be a string or null' });
+    return;
+  }
+  if (typeof note === 'string' && note.length > MAX_NOTE_LENGTH) {
+    res.status(400).json({ error: `note must be at most ${MAX_NOTE_LENGTH} characters` });
     return;
   }
 
   const result = await serialize(async () => {
     const [all, rules] = await Promise.all([loadTransactions(), loadRules()]);
     const names = new Set([UNCATEGORIZED, ...rules.categories.map((c) => c.name)]);
-    if (override !== null && !names.has(override))
+    if (hasOverride && typeof override === 'string' && !names.has(override)) {
       return { status: 400, error: 'Unknown category' };
+    }
 
     const i = all.findIndex((t) => t.id === req.params.id);
     if (i === -1) return { status: 404, error: 'Transaction not found' };
 
-    const { categoryOverride: _previous, ...rest } = all[i]!;
-    all[i] = override === null ? rest : { ...rest, categoryOverride: override };
+    let t = all[i]!;
+    if (hasOverride) {
+      const { categoryOverride: _previous, ...rest } = t;
+      t = typeof override === 'string' ? { ...rest, categoryOverride: override } : rest;
+    }
+    if (hasNote) {
+      const { note: _previous, ...rest } = t;
+      t = typeof note === 'string' && note ? { ...rest, note } : rest;
+    }
+    all[i] = t;
     await writeJsonAtomic(FILES.transactions, all);
-    return { status: 200, transaction: all[i] };
+    return { status: 200, transaction: t };
   });
 
   if (result.status !== 200) res.status(result.status).json({ error: result.error });

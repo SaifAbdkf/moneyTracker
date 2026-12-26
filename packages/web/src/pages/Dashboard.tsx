@@ -14,12 +14,14 @@ export function Dashboard({
   filters,
   onFilters,
   onOverride,
+  onNote,
   onCreateRule,
 }: {
   data: Data;
   filters: Filters;
   onFilters: (f: Filters) => void;
   onOverride: (t: Transaction, category: string | null) => void;
+  onNote: (t: Transaction, note: string | null) => void;
   onCreateRule: (t: Transaction) => void;
 }) {
   const { transactions, rules, config } = data;
@@ -53,6 +55,7 @@ export function Dashboard({
         rules={rules}
         config={config}
         onOverride={onOverride}
+        onNote={onNote}
         onCreateRule={onCreateRule}
       />
       <div className="charts">

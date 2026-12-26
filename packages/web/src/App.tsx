@@ -46,17 +46,26 @@ export function App() {
     }
   }, [filters]);
 
-  const onOverride = async (t: Transaction, category: string | null) => {
-    const { categoryOverride: _old, ...rest } = t;
-    replaceTransaction(category === null ? rest : { ...rest, categoryOverride: category });
+  /** Optimistic single-field update (category override or note); rolls back on failure. */
+  const patch = async (
+    t: Transaction,
+    field: 'categoryOverride' | 'note',
+    value: string | null,
+    label: string,
+  ) => {
+    const { [field]: _old, ...rest } = t;
+    replaceTransaction(value === null ? rest : { ...rest, [field]: value });
     try {
-      replaceTransaction(await api.setOverride(t.id, category));
+      replaceTransaction(await api.patchTransaction(t.id, { [field]: value }));
       setActionError(null);
     } catch (err) {
-      replaceTransaction(t); // roll back
-      setActionError(`Couldn't save category: ${err instanceof Error ? err.message : err}`);
+      replaceTransaction(t);
+      setActionError(`Couldn't save ${label}: ${err instanceof Error ? err.message : err}`);
     }
   };
+  const onOverride = (t: Transaction, category: string | null) =>
+    patch(t, 'categoryOverride', category, 'category');
+  const onNote = (t: Transaction, note: string | null) => patch(t, 'note', note, 'note');
 
   const addRule = async (category: string, keyword: string) => {
     if (!data) return;
@@ -99,6 +108,7 @@ export function App() {
           filters={filters}
           onFilters={setFilters}
           onOverride={onOverride}
+          onNote={onNote}
           onCreateRule={setRuleFrom}
         />
       )}

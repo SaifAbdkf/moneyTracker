@@ -2,7 +2,7 @@
   "categories": [
     {
       "name": "Transfer",
-      "color": "#6b6a65",
+      "color": "#08aec4",
       "excludeFromSpending": true,
       "match": [
         "payment - thank you",
@@ -14,7 +14,7 @@
     },
     {
       "name": "Income",
-      "color": "#8f8d85",
+      "color": "#2bd714",
       "excludeFromSpending": true,
       "match": [
         "payroll",
@@ -44,7 +44,7 @@
       ]
     },
     {
-      "name": "Dining",
+      "name": "solo restaurant",
       "color": "#d95926",
       "excludeFromSpending": false,
       "match": [
@@ -63,10 +63,14 @@
       ]
     },
     {
-      "name": "Alcohol",
+      "name": "going out",
       "color": "#d55181",
       "excludeFromSpending": false,
-      "match": ["/\\bsaq\\b/"]
+      "match": [
+        "/\\bsaq\\b/",
+        "il bazzali",
+        "la louche"
+      ]
     },
     {
       "name": "Transport",
@@ -84,7 +88,8 @@
         "/\\bshell\\b/",
         "esso",
         "ultramar",
-        "couche-tard"
+        "couche-tard",
+        "chrono-recharge opus"
       ]
     },
     {
@@ -148,14 +153,22 @@
         "youtube premium",
         "openai",
         "anthropic",
-        "github"
+        "github",
+        "link.com* relay hobby",
+        "sp tldr news"
       ]
     },
     {
       "name": "Fees",
       "color": "#898781",
       "excludeFromSpending": false,
-      "match": ["monthly fee", "frais mensuels", "service charge", "/\\bnsf\\b/", "interest charge"]
+      "match": [
+        "monthly fee",
+        "frais mensuels",
+        "service charge",
+        "/\\bnsf\\b/",
+        "interest charge"
+      ]
     }
   ]
 }

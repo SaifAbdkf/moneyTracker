@@ -441,16 +441,54 @@ tr.uncategorized td:first-child {
   background: rgba(208, 59, 59, 0.12);
 }
 
+/* ── Notes ───────────────────────────────────────────── */
+.note {
+  display: block;
+  margin-top: 3px;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--text-secondary);
+  cursor: text;
+}
+.note:hover {
+  color: var(--text-primary);
+}
+.note-input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
 /* ── Row "+ rule" action ─────────────────────────────── */
+/* Floats over the category cell's right edge so it takes no layout width. */
+td.cat-td {
+  position: relative;
+}
+.row-actions {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: none;
+  gap: 4px;
+  padding-left: 12px;
+  background: linear-gradient(to right, transparent, var(--surface-2) 12px);
+}
+tr:hover .row-actions,
+.row-actions:focus-within {
+  display: flex;
+}
 .rule-btn {
   padding: 2px 6px;
   font-size: 11px;
   color: var(--text-muted);
-  opacity: 0;
-}
-tr:hover .rule-btn,
-.rule-btn:focus {
-  opacity: 1;
+  background: var(--surface-2);
 }
 
 /* ── Settings ────────────────────────────────────────── */

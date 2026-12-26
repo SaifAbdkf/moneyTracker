@@ -86,6 +86,28 @@ describe('API', () => {
     expect((await readTx()).find((t) => t.id === 'a')).not.toHaveProperty('categoryOverride');
   });
 
+  it('sets, trims, and clears notes independently of overrides', async () => {
+    await api('/api/transactions/a', { method: 'PATCH', body: { categoryOverride: 'Gifts' } });
+    let res = await api('/api/transactions/a', {
+      method: 'PATCH',
+      body: { note: '  Birthday gift for Sam  ' },
+    });
+    expect(res.status).toBe(200);
+    let a = (await readTx()).find((t) => t.id === 'a')!;
+    expect(a).toMatchObject({ note: 'Birthday gift for Sam', categoryOverride: 'Gifts' });
+
+    res = await api('/api/transactions/a', { method: 'PATCH', body: { note: 'x'.repeat(501) } });
+    expect(res.status).toBe(400);
+    res = await api('/api/transactions/a', { method: 'PATCH', body: {} });
+    expect(res.status).toBe(400);
+
+    await api('/api/transactions/a', { method: 'PATCH', body: { note: '   ' } });
+    await api('/api/transactions/a', { method: 'PATCH', body: { categoryOverride: null } });
+    a = (await readTx()).find((t) => t.id === 'a')!;
+    expect(a).not.toHaveProperty('note');
+    expect(a).not.toHaveProperty('categoryOverride');
+  });
+
   it('previews keywords', async () => {
     const res = await api('/api/rules/preview', { method: 'POST', body: { keyword: 'xyz' } });
     expect((await json<{ count: number }>(res)).count).toBe(1);

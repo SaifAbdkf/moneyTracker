@@ -20,6 +20,7 @@ export type Transaction = {
   amountCents: number;
   category: string; // computed by rules
   categoryOverride?: string; // manual; wins over category, untouched by recategorize
+  note?: string; // user's explanation when the description isn't clear; never matched by rules
   source: 'json' | 'html';
   scrapedAt: string; // ISO timestamp of first insertion
 };

@@ -8,6 +8,7 @@ import {
 } from '@moneytracker/shared';
 import { formatShort } from '../lib/dates.ts';
 import { categoryColors, formatMoney } from '../lib/stats.ts';
+import { NoteEditor } from './NoteEditor.tsx';
 
 type SortKey = 'date' | 'description' | 'account' | 'category' | 'amount';
 
@@ -16,15 +17,18 @@ export function TransactionsTable({
   rules,
   config,
   onOverride,
+  onNote,
   onCreateRule,
 }: {
   transactions: Transaction[];
   rules: Rules;
   config: Config;
   onOverride: (t: Transaction, category: string | null) => void;
+  onNote: (t: Transaction, note: string | null) => void;
   onCreateRule: (t: Transaction) => void;
 }) {
   const [search, setSearch] = useState('');
+  const [editingNote, setEditingNote] = useState<string | null>(null);
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'date', dir: -1 });
 
   const colors = categoryColors(rules);
@@ -35,7 +39,7 @@ export function TransactionsTable({
     const q = search.trim().toLowerCase();
     const filtered = q
       ? transactions.filter((t) =>
-          `${t.description} ${t.descriptionExtra ?? ''}`.toLowerCase().includes(q),
+          `${t.description} ${t.descriptionExtra ?? ''} ${t.note ?? ''}`.toLowerCase().includes(q),
         )
       : transactions;
     const value = (t: Transaction): string | number => {
@@ -78,7 +82,7 @@ export function TransactionsTable({
       <div className="table-tools">
         <input
           className="control"
-          placeholder="Search descriptions…"
+          placeholder="Search descriptions and notes…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -104,9 +108,16 @@ export function TransactionsTable({
                   <td>
                     {t.description}
                     {t.descriptionExtra && <span className="desc-extra">{t.descriptionExtra}</span>}
+                    <NoteEditor
+                      note={t.note}
+                      editing={editingNote === t.id}
+                      onEdit={() => setEditingNote(t.id)}
+                      onDone={() => setEditingNote(null)}
+                      onSave={(note) => onNote(t, note)}
+                    />
                   </td>
                   <td className="secondary">{accountName(t.accountId)}</td>
-                  <td>
+                  <td className="cat-td">
                     <div className="cat-cell">
                       <span className="swatch" style={{ background: colors.get(category) }} />
                       <select
@@ -130,13 +141,24 @@ export function TransactionsTable({
                         </span>
                       )}
                       {uncategorized && <span className="warn-label">⚠</span>}
-                      <button
-                        className="btn ghost rule-btn"
-                        onClick={() => onCreateRule(t)}
-                        title="Create a rule from this transaction"
-                      >
-                        + rule
-                      </button>
+                      <span className="row-actions">
+                        {!t.note && (
+                          <button
+                            className="btn ghost rule-btn"
+                            onClick={() => setEditingNote(t.id)}
+                            title="Add a note explaining this transaction"
+                          >
+                            + note
+                          </button>
+                        )}
+                        <button
+                          className="btn ghost rule-btn"
+                          onClick={() => onCreateRule(t)}
+                          title="Create a rule from this transaction"
+                        >
+                          + rule
+                        </button>
+                      </span>
                     </div>
                   </td>
                   <td className={`num ${t.amountCents > 0 ? 'amount-in' : ''}`}>

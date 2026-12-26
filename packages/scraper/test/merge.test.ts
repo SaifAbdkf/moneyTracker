@@ -21,6 +21,7 @@ describe('mergeTransactions', () => {
         ...raw('a', '2026-12-01'),
         category: 'Groceries',
         categoryOverride: 'Gifts',
+        note: 'for mom',
         scrapedAt: 'old',
       },
     ];
@@ -34,7 +35,7 @@ describe('mergeTransactions', () => {
     expect(added[0]).not.toHaveProperty('rbcId');
     expect(added[0]).toMatchObject({ category: 'Groceries', scrapedAt: 'now' });
     expect(merged.map((t) => t.id)).toEqual(['b', 'a']);
-    expect(merged[1]!.categoryOverride).toBe('Gifts');
+    expect(merged[1]).toMatchObject({ categoryOverride: 'Gifts', note: 'for mom' });
   });
 
   it('re-running with the same rows adds nothing', () => {

@@ -18,10 +18,13 @@ async function request<T>(path: string, init?: { method?: string; body?: unknown
 
 export const api = {
   transactions: () => request<Transaction[]>('/api/transactions'),
-  setOverride: (id: string, categoryOverride: string | null) =>
+  patchTransaction: (
+    id: string,
+    patch: { categoryOverride?: string | null; note?: string | null },
+  ) =>
     request<Transaction>(`/api/transactions/${encodeURIComponent(id)}`, {
       method: 'PATCH',
-      body: { categoryOverride },
+      body: patch,
     }),
   rules: () => request<Rules>('/api/rules'),
   config: () => request<Config>('/api/config'),
