@@ -14,11 +14,13 @@ export function Dashboard({
   filters,
   onFilters,
   onOverride,
+  onCreateRule,
 }: {
   data: Data;
   filters: Filters;
   onFilters: (f: Filters) => void;
   onOverride: (t: Transaction, category: string | null) => void;
+  onCreateRule: (t: Transaction) => void;
 }) {
   const { transactions, rules, config } = data;
   const range = useMemo(() => rangeOf(filters), [filters]);
@@ -51,6 +53,7 @@ export function Dashboard({
         rules={rules}
         config={config}
         onOverride={onOverride}
+        onCreateRule={onCreateRule}
       />
       <div className="charts">
         <SummaryTiles current={current} previous={previous} rules={rules} />

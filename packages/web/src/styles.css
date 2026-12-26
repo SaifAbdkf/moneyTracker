@@ -440,3 +440,230 @@ tr.uncategorized td:first-child {
   color: var(--text-primary);
   background: rgba(208, 59, 59, 0.12);
 }
+
+/* ── Row "+ rule" action ─────────────────────────────── */
+.rule-btn {
+  padding: 2px 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0;
+}
+tr:hover .rule-btn,
+.rule-btn:focus {
+  opacity: 1;
+}
+
+/* ── Settings ────────────────────────────────────────── */
+.settings {
+  flex: 1;
+  overflow: auto;
+  padding: 16px 20px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+}
+.settings h1 {
+  font-size: 18px;
+  margin: 0 0 4px;
+}
+.settings p {
+  margin: 0;
+}
+.settings code {
+  background: var(--surface-2);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.settings-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.cat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cat-editor.dragging {
+  opacity: 0.5;
+}
+.cat-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.drag-handle {
+  cursor: grab;
+  color: var(--text-muted);
+  font-size: 16px;
+  padding: 0 2px;
+  user-select: none;
+}
+.priority {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  width: 24px;
+}
+.color-input {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+.color-input::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+.color-input::-webkit-color-swatch {
+  border: none;
+  border-radius: 4px;
+}
+.name-input {
+  font-weight: 600;
+  width: 200px;
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.btn.danger:hover {
+  color: var(--critical);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+.chip.regex {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+.chip button {
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0 4px;
+  border-radius: 999px;
+}
+.chip button:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+.chip-input {
+  min-width: 200px;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.preview {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.preview-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 10px;
+  font-size: 12px;
+}
+.preview-desc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.account-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.save-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  width: min(900px, calc(100vw - 40px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  z-index: 25;
+}
+.save-bar.error {
+  border-color: var(--critical);
+}
+
+/* ── Dialog ──────────────────────────────────────────── */
+.dialog {
+  width: min(560px, calc(100vw - 32px));
+  background: var(--surface-1);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+}
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+.dialog h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.dialog p {
+  margin: 0 0 12px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.field .control {
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}

@@ -16,11 +16,13 @@ export function TransactionsTable({
   rules,
   config,
   onOverride,
+  onCreateRule,
 }: {
   transactions: Transaction[];
   rules: Rules;
   config: Config;
   onOverride: (t: Transaction, category: string | null) => void;
+  onCreateRule: (t: Transaction) => void;
 }) {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'date', dir: -1 });
@@ -128,6 +130,13 @@ export function TransactionsTable({
                         </span>
                       )}
                       {uncategorized && <span className="warn-label">⚠</span>}
+                      <button
+                        className="btn ghost rule-btn"
+                        onClick={() => onCreateRule(t)}
+                        title="Create a rule from this transaction"
+                      >
+                        + rule
+                      </button>
                     </div>
                   </td>
                   <td className={`num ${t.amountCents > 0 ? 'amount-in' : ''}`}>

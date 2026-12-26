@@ -338,7 +338,7 @@ type Transaction = {
 - Sync now button with live progress + "last synced" indicator.
 - **Exit criteria:** weekly review doable end-to-end from the browser.
 
-### Phase 5 — Settings page
+### Phase 5 — Settings page ✅
 
 - Category CRUD, reorder (drag), color picker, exclude toggle, delete warning.
 - Keyword editing with live match preview (`/api/rules/preview`).

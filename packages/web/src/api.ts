@@ -26,5 +26,11 @@ export const api = {
   rules: () => request<Rules>('/api/rules'),
   config: () => request<Config>('/api/config'),
   status: () => request<Status>('/api/status'),
+  saveRules: (rules: Rules, renames: Record<string, string> = {}) =>
+    request<{ changed: number; renamedOverrides: number; clearedOverrides: number }>('/api/rules', {
+      method: 'PUT',
+      body: { rules, renames },
+    }),
+  saveConfig: (config: Config) => request<Config>('/api/config', { method: 'PUT', body: config }),
   startScrape: () => request<{ startedAt: string }>('/api/scrape', { method: 'POST' }),
 };

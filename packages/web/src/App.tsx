@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import type { Transaction } from '@moneytracker/shared';
 import { api } from './api.ts';
 import { FilterBar } from './components/FilterBar.tsx';
+import { RuleDialog } from './components/RuleDialog.tsx';
 import { SyncButton } from './components/SyncButton.tsx';
+import { withKeyword } from './lib/preview.ts';
 import { DEFAULT_FILTERS, type Filters } from './filters.ts';
 import { Dashboard } from './pages/Dashboard.tsx';
 import { Settings } from './pages/Settings.tsx';
@@ -33,6 +35,7 @@ export function App() {
   const { data, error, reload, replaceTransaction } = useData();
   const [filters, setFilters] = useState<Filters>(loadFilters);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [ruleFrom, setRuleFrom] = useState<Transaction | null>(null);
   const route = useHashRoute();
 
   useEffect(() => {
@@ -53,6 +56,12 @@ export function App() {
       replaceTransaction(t); // roll back
       setActionError(`Couldn't save category: ${err instanceof Error ? err.message : err}`);
     }
+  };
+
+  const addRule = async (category: string, keyword: string) => {
+    if (!data) return;
+    await api.saveRules(withKeyword(data.rules, category, keyword));
+    await reload();
   };
 
   return (
@@ -85,9 +94,24 @@ export function App() {
       )}
 
       {data && route === 'dashboard' && (
-        <Dashboard data={data} filters={filters} onFilters={setFilters} onOverride={onOverride} />
+        <Dashboard
+          data={data}
+          filters={filters}
+          onFilters={setFilters}
+          onOverride={onOverride}
+          onCreateRule={setRuleFrom}
+        />
       )}
-      {route === 'settings' && <Settings />}
+      {data && route === 'settings' && <Settings data={data} onSaved={reload} />}
+      {data && ruleFrom && (
+        <RuleDialog
+          transaction={ruleFrom}
+          rules={data.rules}
+          transactions={data.transactions}
+          onSave={addRule}
+          onClose={() => setRuleFrom(null)}
+        />
+      )}
     </div>
   );
 }
