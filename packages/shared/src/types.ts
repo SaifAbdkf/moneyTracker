@@ -39,6 +39,8 @@ export type Rules = {
 export type AccountConfig = {
   name: string;
   type: AccountType;
+  rbcAccountId: string; // RBC's stable per-account id from accountListSummary, e.g. "C001"
+  enabled: boolean;
 };
 
 export type Config = {

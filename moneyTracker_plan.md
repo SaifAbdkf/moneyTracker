@@ -32,13 +32,13 @@ A local-only TypeScript monorepo with four parts:
 | #   | Topic              | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | --- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Q1  | Login / 2FA        | Headed Playwright with a **persistent profile** (`.browser-profile/`). Auto-fill `RBC_USERNAME`/`RBC_PASSWORD` from `.env`. Wait (~2 min) for the user to **accept the phone push**; success = accounts summary page detected. Any unexpected screen → pause for manual completion.                                                                                                                                                                                                              |
-| Q2  | Extraction         | **Scraping for all accounts** (no CSV export). Per account: listen for the site's internal **JSON** responses; if clean transaction data is found use it, else **parse the HTML table**. Phase 1 exploration decides per account.                                                                                                                                                                                                                                                                |
-| Q3  | Storage / dedup    | Single `data/transactions.json` array. Stable ID: RBC's own transaction ID if found in JSON (`rbc:<id>`), else `sha256(account                                                                                                                                                                                                                                                                                                                                                                   | date | amount | desc1 | desc2 | occurrenceIndex)`. Each run scrapes from `lastRunAt − 10 days`(first run: today − 2 months).`data/state.json` tracks per-account last run. |
+| Q2  | Extraction         | **Scraping via RBC's internal JSON API, called from inside the logged-in page** (same cookies + `x-xsrf-token`). Phase 1 confirmed clean JSON for both chequing and Visa with date-range + paging support. Fallback if the API changes: drive the UI and intercept the same responses.                                                                                                                                                                                                           |
+| Q3  | Storage / dedup    | Single `data/transactions.json` array. Stable ID: chequing → `rbc:<transactionOffsetKey>` (verified stable across sessions); Visa → hash `sha256(account, date, amount, desc lines, occurrenceIndex)` until `transactionId` stability is verified. RBC's `id` UUID is **regenerated per response — never use it**. Each run fetches from `lastRunAt − 10 days` (first run: 2026-11-01). `data/state.json` tracks per-account last run.                                                           |
 | Q4  | Categorization     | Ordered rules, first match wins, case-insensitive substring or `/regex/`. `category` stored on each txn; `categoryOverride` wins and is never touched by recategorize. Fallback `Uncategorized`. `Transfer` and `Income` excluded from spending. Starter rules for Quebec/Canadian merchants.                                                                                                                                                                                                    |
 | Q5  | Stack              | TypeScript everywhere, npm workspaces (`shared`, `scraper`, `server`, `web`). Express API on localhost.                                                                                                                                                                                                                                                                                                                                                                                          |
 | Q6  | Web UI             | Dark mode default. Global filters: **date range, account (multi), category (multi)**. Table: sort, search, inline category override, highlight Uncategorized, "create rule from this". Charts: summary tiles, spending by category (bar), weekly spending stacked by category, top merchants. Click chart → filters table. **Settings page** to add/edit/delete/reorder categories, colors, keywords, exclude flag, with live "matches N transactions" preview. Saving rules auto-recategorizes. |
 | Q7  | Ops                | Manual trigger: CLI or **Sync now** button; UI shows "Last synced X days ago". Selectors centralized in `selectors.ts`. On failure: screenshot + HTML to `data/debug/`. Atomic writes + backup to `data/backups/`. `data/` and `.browser-profile/` gitignored, local only.                                                                                                                                                                                                                       |
-| Q8  | Accounts / amounts | Accounts discovered on the summary page; nicknames in `config.json`, **last 4 digits only**. Sign convention: **negative = money out, positive = money in** for all accounts. CAD only in v1. **Posted transactions only** (pending skipped; 10-day overlap catches late posts).                                                                                                                                                                                                                 |
+| Q8  | Accounts / amounts | Only **C001 (Chequing ••8315)** and **V003 (Visa ••8943)** enabled; S001 and V001 listed in `config.json` with `enabled: false`. Accounts matched by RBC `accountId` (tokens change per session). Sign: RBC `amount` is always positive → `DEBIT` = negative, `CREDIT` = positive. CAD only in v1. **Posted only**: Visa uses `cc/posted` (skip `cc/authorized`); chequing drops `isIntradayTransaction: true`.                                                                                  |
 
 ---
 
@@ -118,21 +118,33 @@ sequenceDiagram
     R-->>P: push notification
     U->>P: accept
     S->>B: wait for accounts summary (≤ 2 min)
-    loop each account
-        S->>B: open account page (network listener on)
-        B->>R: load transactions
-        alt JSON response captured
-            S->>S: parse JSON rows
-        else
-            S->>B: load more until date < from
-            S->>S: parse HTML rows
+    S->>B: read x-xsrf-token from page's own requests
+    S->>R: GET accountListSummary → session tokens for C001, V003
+    loop each enabled account
+        loop until page has < 50 rows
+            S->>R: POST search/{pda|cc/posted}/account/{token} {from, to, limit: 50, offsetKey?}
+            R-->>S: transactionList (JSON)
         end
-        S->>S: drop pending, normalize, compute id
+        S->>S: drop pending, normalize sign, compute id
     end
     S->>S: categorize, merge new ids, backup, atomic write
     S->>S: update state.json, release lock
     S-->>U: summary (N new txns per account)
 ```
+
+### 4.2b RBC API (phase 1 findings)
+
+All calls run via `page.evaluate(fetch)` inside the logged-in page, base `https://www1.royalbank.com/sgw5/digital`.
+
+| Purpose          | Method | Path                                                                           | Notes                                                                                                                                                               |
+| ---------------- | ------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accounts         | GET    | `/product-summary-presentation-service-v3/v3/accountListSummary`               | `depositAccounts.accounts[]`, `creditCards.accounts[]` with `accountId` (C001/V003, stable), `accountNumber` (masked), `encryptedAccountNumber` (per-session token) |
+| Chequing txns    | POST   | `/transaction-presentation-service-v3-dbb/v3/search/pda/account/{token}`       | body `{transactionFromDate, transactionToDate, limit: 50, offsetKey?}`                                                                                              |
+| Visa posted txns | POST   | `/transaction-presentation-service-v3-dbb/v3/search/cc/posted/account/{token}` | same body                                                                                                                                                           |
+
+Paging: the next request's `offsetKey` = last row's `transactionOffsetKey`; stop when a page returns `< limit` rows (`totalMatches` gives the total).
+
+Row fields used: `bookingDate`, `amount` (positive), `creditDebitIndicator` (`DEBIT`/`CREDIT`), `description[]` (1–2 lines), `merchantName`, `merchantCity`, `transactionOffsetKey`, `transactionId`, `isIntradayTransaction`.
 
 ### 4.3 Repository layout
 
@@ -297,7 +309,7 @@ type Transaction = {
 - `packages/shared`: `Transaction`, `Rules`, `Config` types; `categorize()`; `computeId()`; unit tests.
 - Starter `rules.json` and empty `config.json`.
 
-### Phase 1 — RBC exploration & login
+### Phase 1 — RBC exploration & login ✅ (done 2026-12-26)
 
 - `login.ts`: headed persistent-profile launch, credential fill from `.env`, wait for push approval / accounts summary, manual-fallback pause.
 - `explore.ts`: log in, open each account page with network logging; dump captured JSON response URLs/shapes and page HTML to `data/debug/` (redacted of account numbers) to decide **JSON vs HTML** per account and to fill `selectors.ts`.

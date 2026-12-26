@@ -1,0 +1,18 @@
+{
+  "name": "@moneytracker/scraper",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "explore": "tsx src/explore.ts",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
+  },
+  "dependencies": {
+    "@moneytracker/shared": "*",
+    "dotenv": "^18.0.10",
+    "playwright": "^1.66.1"
+  }
+}

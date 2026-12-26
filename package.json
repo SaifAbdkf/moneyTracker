@@ -9,7 +9,8 @@
     "test": "vitest run",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "explore": "npm run explore -w @moneytracker/scraper"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
