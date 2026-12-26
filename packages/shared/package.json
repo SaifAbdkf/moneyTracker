@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./id": "./src/id.ts"
+    "./id": "./src/id.ts",
+    "./store": "./src/store.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."

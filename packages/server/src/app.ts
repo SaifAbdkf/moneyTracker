@@ -1,0 +1,23 @@
+import express, { type ErrorRequestHandler } from 'express';
+import { config } from './routes/config.ts';
+import { rules } from './routes/rules.ts';
+import { scrape, status } from './routes/scrape.ts';
+import { transactions } from './routes/transactions.ts';
+
+export function createApp() {
+  const app = express();
+  app.use(express.json({ limit: '1mb' }));
+
+  app.use('/api/transactions', transactions);
+  app.use('/api/rules', rules);
+  app.use('/api/config', config);
+  app.use('/api/status', status);
+  app.use('/api/scrape', scrape);
+
+  const onError: ErrorRequestHandler = (err, _req, res, _next) => {
+    console.error(err);
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Internal error' });
+  };
+  app.use(onError);
+  return app;
+}

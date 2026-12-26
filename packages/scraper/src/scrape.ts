@@ -25,7 +25,7 @@ import {
   loadState,
   loadTransactions,
   writeJsonAtomic,
-} from './store.ts';
+} from '@moneytracker/shared/store';
 
 const OVERLAP_DAYS = 10;
 const FIRST_RUN_MONTHS = 2;
@@ -78,12 +78,7 @@ async function main() {
   let context: BrowserContext | undefined;
 
   try {
-    const [config, rules, state, existing] = await Promise.all([
-      loadConfig(),
-      loadRules(),
-      loadState(),
-      loadTransactions(),
-    ]);
+    const [config, rules, state] = await Promise.all([loadConfig(), loadRules(), loadState()]);
     const categorize = createCategorizer(rules);
     const today = localDate(new Date());
 
@@ -131,6 +126,8 @@ async function main() {
     }
 
     const now = new Date().toISOString();
+    // Read as late as possible so overrides made in the UI during the scrape aren't lost.
+    const existing = await loadTransactions();
     const { merged, added } = mergeTransactions(existing, incoming, categorize, now);
     if (added.length) {
       await backupTransactions();

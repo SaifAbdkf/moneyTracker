@@ -1,7 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Config, Rules, State, Transaction } from '@moneytracker/shared';
-import { DATA_DIR, ROOT } from './paths.ts';
+import type { Config, Rules, State, Transaction } from './types.ts';
+
+// Node-only (uses node:fs); imported via "@moneytracker/shared/store" so the web bundle never pulls it in.
+
+// MONEYTRACKER_ROOT lets tests point everything at a temp directory.
+export const ROOT = process.env.MONEYTRACKER_ROOT ?? path.resolve(import.meta.dirname, '../../..');
+export const DATA_DIR = path.join(ROOT, 'data');
 
 export const FILES = {
   transactions: path.join(DATA_DIR, 'transactions.json'),
@@ -54,6 +59,15 @@ function pidAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
+  } catch {
+    return false;
+  }
+}
+
+/** True if a scrape (from any process) currently holds the lock. */
+export async function isLockHeld(): Promise<boolean> {
+  try {
+    return pidAlive(Number(await fs.readFile(FILES.lock, 'utf8')));
   } catch {
     return false;
   }

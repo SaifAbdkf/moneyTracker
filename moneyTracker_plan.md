@@ -264,18 +264,18 @@ type Transaction = {
 
 ### 4.5 API (Express, `127.0.0.1:3001`)
 
-| Method | Path                    | Body / Query                                                                 | Description                                                                                                          |
-| ------ | ----------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/transactions`     | `?from&to&accounts&categories` (optional; UI filters client-side by default) | List transactions                                                                                                    |
-| PATCH  | `/api/transactions/:id` | `{ categoryOverride: string \| null }`                                       | Set / clear manual override                                                                                          |
-| GET    | `/api/rules`            | —                                                                            | Current `rules.json`                                                                                                 |
-| PUT    | `/api/rules`            | full rules object                                                            | Validate (unique names, valid regex), handle renames, save atomically, **recategorize all**, return `{ updated: n }` |
-| POST   | `/api/rules/preview`    | `{ keyword }`                                                                | `{ count, sample: Transaction[] }` for live match preview                                                            |
-| GET    | `/api/config`           | —                                                                            | Account nicknames                                                                                                    |
-| PUT    | `/api/config`           | config object                                                                | Save nicknames                                                                                                       |
-| GET    | `/api/status`           | —                                                                            | `{ lastSuccessfulSync, scraping: boolean }`                                                                          |
-| POST   | `/api/scrape`           | —                                                                            | Spawn scraper; `409` if lock held                                                                                    |
-| GET    | `/api/scrape/events`    | SSE                                                                          | Stream progress lines (logging in, waiting for push, account X: N new…)                                              |
+| Method | Path                    | Body / Query                                                                 | Description                                                                                                                                                            |
+| ------ | ----------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/transactions`     | `?from&to&accounts&categories` (optional; UI filters client-side by default) | List transactions                                                                                                                                                      |
+| PATCH  | `/api/transactions/:id` | `{ categoryOverride: string \| null }`                                       | Set / clear manual override                                                                                                                                            |
+| GET    | `/api/rules`            | —                                                                            | Current `rules.json`                                                                                                                                                   |
+| PUT    | `/api/rules`            | `{ rules, renames?: { [old]: new } }`                                        | Validate, propagate renames to overrides, clear overrides of deleted categories, save, **recategorize all**; returns `{ changed, renamedOverrides, clearedOverrides }` |
+| POST   | `/api/rules/preview`    | `{ keyword }`                                                                | `{ count, sample: Transaction[] }` for live match preview                                                                                                              |
+| GET    | `/api/config`           | —                                                                            | Account nicknames                                                                                                                                                      |
+| PUT    | `/api/config`           | config object                                                                | Save nicknames                                                                                                                                                         |
+| GET    | `/api/status`           | —                                                                            | `{ lastSuccessfulSync, scraping: boolean }`                                                                                                                            |
+| POST   | `/api/scrape`           | —                                                                            | Spawn scraper (no stdin: manual-login fallback waits for the browser); `202`, or `409` if any scrape holds the lock                                                    |
+| GET    | `/api/scrape/events`    | SSE                                                                          | Stream progress lines (logging in, waiting for push, account X: N new…)                                                                                                |
 
 ### 4.6 Web UI layout
 
@@ -315,7 +315,7 @@ type Transaction = {
 - `explore.ts`: log in, open each account page with network logging; dump captured JSON response URLs/shapes and page HTML to `data/debug/` (redacted of account numbers) to decide **JSON vs HTML** per account and to fill `selectors.ts`.
 - **Exit criteria:** reliable login; known extraction path + selectors for chequing and Visa.
 
-### Phase 2 — Scraper adapters & storage
+### Phase 2 — Scraper adapters & storage ✅
 
 - `adapters/chequing.ts`, `adapters/visa.ts` implementing `fetchTransactions(account, from, to)`: JSON capture first, HTML fallback, "load more" until `< from`, drop pending.
 - `normalize.ts`: date/amount parsers (EN/FR), sign normalization, integer cents; tests with captured samples.
@@ -323,7 +323,7 @@ type Transaction = {
 - Debug dumps on failure. CLI `npm run scrape` with per-account summary. `npm run recategorize`.
 - **Exit criteria:** 2-month backfill succeeds; re-running produces 0 duplicates.
 
-### Phase 3 — Server
+### Phase 3 — Server ✅
 
 - Express app on `127.0.0.1:3001` with all endpoints in §4.5.
 - `PUT /api/rules`: validation, rename propagation to overrides, auto-recategorize.

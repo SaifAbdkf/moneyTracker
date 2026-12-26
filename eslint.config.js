@@ -5,4 +5,12 @@ export default tseslint.config(
   { ignores: ['**/node_modules/', '**/dist/', 'data/', '.browser-profile/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+    },
+  },
 );

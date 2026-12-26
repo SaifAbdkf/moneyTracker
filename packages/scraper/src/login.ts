@@ -5,6 +5,7 @@ import { waitForEnter } from './prompt.ts';
 import { RBC } from './selectors.ts';
 
 const PUSH_TIMEOUT_MS = 2 * 60_000;
+const MANUAL_TIMEOUT_MS = 5 * 60_000;
 
 function credentials() {
   loadEnv({ path: ENV_FILE, quiet: true });
@@ -77,6 +78,16 @@ async function waitForSummary(page: Page, timeout: number): Promise<boolean> {
   return false;
 }
 
+/**
+ * Lets the user finish something by hand. In a terminal they press Enter; when spawned by the
+ * server ("Sync now") there's no stdin, so we wait for the accounts summary to appear instead.
+ */
+async function waitForManual(page: Page, message: string): Promise<void> {
+  if (process.stdin.isTTY) return waitForEnter(message);
+  console.log(`👉 ${message} (waiting up to 5 min)…`);
+  await waitForSummary(page, MANUAL_TIMEOUT_MS);
+}
+
 async function fillCredentials(page: Page): Promise<boolean> {
   const { username, password } = credentials();
 
@@ -112,7 +123,10 @@ export async function login(page: Page): Promise<void> {
   console.log('→ Filling credentials…');
   const filled = await fillCredentials(page).catch(() => false);
   if (!filled) {
-    await waitForEnter('Could not auto-fill the login form. Sign in manually in the browser');
+    await waitForManual(
+      page,
+      'Could not auto-fill the login form. Sign in manually in the browser',
+    );
   } else {
     console.log('📱 Approve the RBC notification on your phone (waiting up to 2 min)…');
   }
@@ -122,7 +136,7 @@ export async function login(page: Page): Promise<void> {
     return;
   }
 
-  await waitForEnter('Not on the accounts summary yet. Finish signing in manually');
+  await waitForManual(page, 'Not on the accounts summary yet. Finish signing in manually');
   if (!(await isOnSummary(page))) {
     console.warn(
       '⚠ Accounts summary not detected; continuing anyway (summary selectors may need updating)',

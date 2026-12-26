@@ -1,0 +1,148 @@
+import fs from 'node:fs/promises';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Rules, Transaction } from '@moneytracker/shared';
+
+// Point the store at a temp directory before any module reads MONEYTRACKER_ROOT.
+const root = await fs.mkdtemp(path.join(os.tmpdir(), 'mt-api-'));
+process.env.MONEYTRACKER_ROOT = root;
+const { createApp } = await import('../src/app.ts');
+
+const rules: Rules = {
+  categories: [
+    { name: 'Groceries', color: '#4ade80', excludeFromSpending: false, match: ['metro'] },
+    { name: 'Gifts', color: '#e879f9', excludeFromSpending: false, match: [] },
+  ],
+};
+const tx = (id: string, date: string, description: string, accountId = '8315'): Transaction => ({
+  id,
+  accountId,
+  date,
+  description,
+  amountCents: -1000,
+  category: description === 'METRO' ? 'Groceries' : 'Uncategorized',
+  source: 'json',
+  scrapedAt: 'x',
+});
+
+let server: Server;
+let base: string;
+const api = (p: string, init?: { method?: string; body?: unknown }) =>
+  fetch(base + p, {
+    method: init?.method ?? 'GET',
+    headers: { 'content-type': 'application/json' },
+    body: init?.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+const json = async <T>(res: Response | Promise<Response>) => (await (await res).json()) as T;
+const readTx = async (): Promise<Transaction[]> =>
+  JSON.parse(await fs.readFile(path.join(root, 'data/transactions.json'), 'utf8'));
+
+beforeAll(async () => {
+  await fs.mkdir(path.join(root, 'data'));
+  await fs.writeFile(path.join(root, 'rules.json'), JSON.stringify(rules));
+  await fs.writeFile(
+    path.join(root, 'data/transactions.json'),
+    JSON.stringify([tx('a', '2026-12-10', 'METRO'), tx('b', '2026-11-05', 'XYZ', '8943')]),
+  );
+  server = createApp().listen(0, '127.0.0.1');
+  await new Promise((r) => server.once('listening', r));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterAll(async () => {
+  server.close();
+  await fs.rm(root, { recursive: true });
+});
+
+describe('API', () => {
+  it('lists and filters transactions', async () => {
+    expect(await (await api('/api/transactions')).json()).toHaveLength(2);
+    const filtered = await json<Transaction[]>(
+      api('/api/transactions?from=2026-12-01&accounts=8315'),
+    );
+    expect(filtered.map((t) => t.id)).toEqual(['a']);
+    const byCat = await json<Transaction[]>(api('/api/transactions?categories=Uncategorized'));
+    expect(byCat.map((t) => t.id)).toEqual(['b']);
+  });
+
+  it('sets and clears overrides', async () => {
+    let res = await api('/api/transactions/a', {
+      method: 'PATCH',
+      body: { categoryOverride: 'Gifts' },
+    });
+    expect(res.status).toBe(200);
+    expect((await readTx()).find((t) => t.id === 'a')!.categoryOverride).toBe('Gifts');
+
+    res = await api('/api/transactions/a', { method: 'PATCH', body: { categoryOverride: 'Nope' } });
+    expect(res.status).toBe(400);
+    res = await api('/api/transactions/zzz', { method: 'PATCH', body: { categoryOverride: null } });
+    expect(res.status).toBe(404);
+
+    res = await api('/api/transactions/a', { method: 'PATCH', body: { categoryOverride: null } });
+    expect(res.status).toBe(200);
+    expect((await readTx()).find((t) => t.id === 'a')).not.toHaveProperty('categoryOverride');
+  });
+
+  it('previews keywords', async () => {
+    const res = await api('/api/rules/preview', { method: 'POST', body: { keyword: 'xyz' } });
+    expect((await json<{ count: number }>(res)).count).toBe(1);
+    const bad = await api('/api/rules/preview', { method: 'POST', body: { keyword: '/(/' } });
+    expect(bad.status).toBe(400);
+  });
+
+  it('rejects invalid rules', async () => {
+    const res = await api('/api/rules', {
+      method: 'PUT',
+      body: {
+        rules: { categories: [{ name: '', color: 'x', excludeFromSpending: false, match: [] }] },
+      },
+    });
+    expect(res.status).toBe(400);
+    expect((await json<{ errors: string[] }>(res)).errors.length).toBeGreaterThan(0);
+  });
+
+  it('saves rules and recategorizes, propagating renames', async () => {
+    await api('/api/transactions/b', { method: 'PATCH', body: { categoryOverride: 'Gifts' } });
+    const next: Rules = {
+      categories: [
+        { name: 'Groceries', color: '#4ade80', excludeFromSpending: false, match: ['metro'] },
+        { name: 'Shopping', color: '#60a5fa', excludeFromSpending: false, match: ['xyz'] },
+        { name: 'Presents', color: '#e879f9', excludeFromSpending: false, match: [] },
+      ],
+    };
+    const res = await api('/api/rules', {
+      method: 'PUT',
+      body: { rules: next, renames: { Gifts: 'Presents' } },
+    });
+    expect(await res.json()).toMatchObject({
+      changed: 1,
+      renamedOverrides: 1,
+      clearedOverrides: 0,
+    });
+    const b = (await readTx()).find((t) => t.id === 'b')!;
+    expect(b).toMatchObject({ category: 'Shopping', categoryOverride: 'Presents' });
+    expect(JSON.parse(await fs.readFile(path.join(root, 'rules.json'), 'utf8'))).toEqual(next);
+  });
+
+  it('validates and saves config', async () => {
+    const bad = await api('/api/config', { method: 'PUT', body: { accounts: { abc: {} } } });
+    expect(bad.status).toBe(400);
+    const good = {
+      accounts: {
+        '8315': { name: 'Chequing', type: 'debit', rbcAccountId: 'C001', enabled: true },
+      },
+    };
+    expect((await api('/api/config', { method: 'PUT', body: good })).status).toBe(200);
+    expect(await (await api('/api/config')).json()).toEqual(good);
+  });
+
+  it('reports status', async () => {
+    expect(await (await api('/api/status')).json()).toEqual({
+      lastSuccessfulSync: null,
+      scraping: false,
+    });
+  });
+});

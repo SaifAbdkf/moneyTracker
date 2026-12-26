@@ -6,7 +6,7 @@ import {
   loadRules,
   loadTransactions,
   writeJsonAtomic,
-} from './store.ts';
+} from '@moneytracker/shared/store';
 
 async function main() {
   const [rules, transactions] = await Promise.all([loadRules(), loadTransactions()]);
