@@ -107,6 +107,15 @@ export function TransactionsTable({
                   <td className="date">{formatShort(t.date)}</td>
                   <td>
                     {t.description}
+                    {!t.note && editingNote !== t.id && (
+                      <button
+                        className="btn ghost note-btn"
+                        onClick={() => setEditingNote(t.id)}
+                        title="Add a note explaining this transaction"
+                      >
+                        + note
+                      </button>
+                    )}
                     {t.descriptionExtra && <span className="desc-extra">{t.descriptionExtra}</span>}
                     <NoteEditor
                       note={t.note}
@@ -141,24 +150,15 @@ export function TransactionsTable({
                         </span>
                       )}
                       {uncategorized && <span className="warn-label">⚠</span>}
-                      <span className="row-actions">
-                        {!t.note && (
-                          <button
-                            className="btn ghost rule-btn"
-                            onClick={() => setEditingNote(t.id)}
-                            title="Add a note explaining this transaction"
-                          >
-                            + note
-                          </button>
-                        )}
+                      {uncategorized && (
                         <button
-                          className="btn ghost rule-btn"
+                          className="btn ghost row-action"
                           onClick={() => onCreateRule(t)}
                           title="Create a rule from this transaction"
                         >
                           + rule
                         </button>
-                      </span>
+                      )}
                     </div>
                   </td>
                   <td className={`num ${t.amountCents > 0 ? 'amount-in' : ''}`}>
