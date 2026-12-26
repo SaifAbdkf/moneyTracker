@@ -1,7 +1,8 @@
 import type { Category, Rules, Transaction } from './types.ts';
 
 export const UNCATEGORIZED = 'Uncategorized';
-export const UNCATEGORIZED_COLOR = '#6b7280';
+// Light neutral, kept clearly apart from the dark "Other" bucket in stacked charts.
+export const UNCATEGORIZED_COLOR = '#b5b3a9';
 
 type Matcher = (text: string) => boolean;
 

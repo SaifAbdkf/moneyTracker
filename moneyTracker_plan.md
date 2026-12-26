@@ -330,7 +330,7 @@ type Transaction = {
 - `POST /api/scrape` spawning the scraper + SSE progress; 409 on lock.
 - **Exit criteria:** endpoints covered by integration tests against a temp data dir.
 
-### Phase 4 — Web dashboard
+### Phase 4 — Web dashboard ✅
 
 - Vite + React + Recharts, dark theme, global filter state (date presets incl. This week default, accounts, categories).
 - Transactions table: sort, search, inline override dropdown, Uncategorized highlight, "create rule from this".

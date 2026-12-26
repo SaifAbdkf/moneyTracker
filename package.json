@@ -13,11 +13,13 @@
     "explore": "npm run explore -w @moneytracker/scraper",
     "scrape": "npm run scrape -w @moneytracker/scraper --",
     "recategorize": "npm run recategorize -w @moneytracker/scraper",
-    "server": "npm run dev -w @moneytracker/server"
+    "server": "npm run dev -w @moneytracker/server",
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm run dev -w @moneytracker/server\" \"npm run dev -w @moneytracker/web\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
+    "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",
     "typescript": "^6.0.3",

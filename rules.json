@@ -2,7 +2,7 @@
   "categories": [
     {
       "name": "Transfer",
-      "color": "#64748b",
+      "color": "#6b6a65",
       "excludeFromSpending": true,
       "match": [
         "payment - thank you",
@@ -14,7 +14,7 @@
     },
     {
       "name": "Income",
-      "color": "#22d3ee",
+      "color": "#8f8d85",
       "excludeFromSpending": true,
       "match": [
         "payroll",
@@ -27,7 +27,7 @@
     },
     {
       "name": "Groceries",
-      "color": "#4ade80",
+      "color": "#199e70",
       "excludeFromSpending": false,
       "match": [
         "/\\bmetro\\b/",
@@ -45,7 +45,7 @@
     },
     {
       "name": "Dining",
-      "color": "#fb923c",
+      "color": "#d95926",
       "excludeFromSpending": false,
       "match": [
         "tim hortons",
@@ -64,13 +64,13 @@
     },
     {
       "name": "Alcohol",
-      "color": "#f43f5e",
+      "color": "#d55181",
       "excludeFromSpending": false,
       "match": ["/\\bsaq\\b/"]
     },
     {
       "name": "Transport",
-      "color": "#a78bfa",
+      "color": "#9085e9",
       "excludeFromSpending": false,
       "match": [
         "/\\bstm\\b/",
@@ -89,7 +89,7 @@
     },
     {
       "name": "Utilities",
-      "color": "#facc15",
+      "color": "#c98500",
       "excludeFromSpending": false,
       "match": [
         "hydro-quebec",
@@ -108,7 +108,7 @@
     },
     {
       "name": "Health",
-      "color": "#34d399",
+      "color": "#008300",
       "excludeFromSpending": false,
       "match": [
         "pharmaprix",
@@ -122,7 +122,7 @@
     },
     {
       "name": "Shopping",
-      "color": "#60a5fa",
+      "color": "#3987e5",
       "excludeFromSpending": false,
       "match": [
         "amazon",
@@ -137,7 +137,7 @@
     },
     {
       "name": "Subscriptions",
-      "color": "#e879f9",
+      "color": "#e66767",
       "excludeFromSpending": false,
       "match": [
         "netflix",
@@ -153,7 +153,7 @@
     },
     {
       "name": "Fees",
-      "color": "#94a3b8",
+      "color": "#898781",
       "excludeFromSpending": false,
       "match": ["monthly fee", "frais mensuels", "service charge", "/\\bnsf\\b/", "interest charge"]
     }

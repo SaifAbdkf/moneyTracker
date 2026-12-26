@@ -1,0 +1,79 @@
+import { useMemo } from 'react';
+import type { Transaction } from '@moneytracker/shared';
+import { CategoryChart } from '../components/CategoryChart.tsx';
+import { SummaryTiles } from '../components/SummaryTiles.tsx';
+import { TopMerchants } from '../components/TopMerchants.tsx';
+import { TransactionsTable } from '../components/TransactionsTable.tsx';
+import { WeeklyChart } from '../components/WeeklyChart.tsx';
+import { addDays, previousRange, toIso } from '../lib/dates.ts';
+import { applyFilters, matchesDimensions, rangeOf, type Filters } from '../filters.ts';
+import type { Data } from '../useData.ts';
+
+export function Dashboard({
+  data,
+  filters,
+  onFilters,
+  onOverride,
+}: {
+  data: Data;
+  filters: Filters;
+  onFilters: (f: Filters) => void;
+  onOverride: (t: Transaction, category: string | null) => void;
+}) {
+  const { transactions, rules, config } = data;
+  const range = useMemo(() => rangeOf(filters), [filters]);
+
+  const current = useMemo(
+    () => applyFilters(transactions, filters, range),
+    [transactions, filters, range],
+  );
+  const previous = useMemo(() => {
+    const prev = previousRange(range);
+    return prev ? applyFilters(transactions, filters, prev) : null;
+  }, [transactions, filters, range]);
+  const dimensionOnly = useMemo(
+    () => transactions.filter((t) => matchesDimensions(t, filters)),
+    [transactions, filters],
+  );
+
+  const toggleCategory = (name: string) =>
+    onFilters({
+      ...filters,
+      categories: filters.categories.includes(name)
+        ? filters.categories.filter((c) => c !== name)
+        : [...filters.categories, name],
+    });
+
+  return (
+    <main className="dashboard">
+      <TransactionsTable
+        transactions={current}
+        rules={rules}
+        config={config}
+        onOverride={onOverride}
+      />
+      <div className="charts">
+        <SummaryTiles current={current} previous={previous} rules={rules} />
+        <CategoryChart
+          transactions={current}
+          rules={rules}
+          selected={filters.categories}
+          onToggle={toggleCategory}
+        />
+        <WeeklyChart
+          transactions={dimensionOnly}
+          rules={rules}
+          endDate={range.to ?? toIso(new Date())}
+          onPickWeek={(week) =>
+            onFilters({
+              ...filters,
+              preset: 'custom',
+              custom: { from: week, to: addDays(week, 6) },
+            })
+          }
+        />
+        <TopMerchants transactions={current} rules={rules} />
+      </div>
+    </main>
+  );
+}

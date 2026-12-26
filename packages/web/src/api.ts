@@ -1,0 +1,30 @@
+import type { Config, Rules, Transaction } from '@moneytracker/shared';
+
+export type Status = { lastSuccessfulSync: string | null; scraping: boolean };
+
+async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  const res = await fetch(path, {
+    method: init?.method ?? 'GET',
+    headers: init?.body === undefined ? undefined : { 'content-type': 'application/json' },
+    body: init?.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const message = data.errors?.join('\n') ?? data.error ?? `HTTP ${res.status}`;
+    throw Object.assign(new Error(message), { status: res.status });
+  }
+  return data as T;
+}
+
+export const api = {
+  transactions: () => request<Transaction[]>('/api/transactions'),
+  setOverride: (id: string, categoryOverride: string | null) =>
+    request<Transaction>(`/api/transactions/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: { categoryOverride },
+    }),
+  rules: () => request<Rules>('/api/rules'),
+  config: () => request<Config>('/api/config'),
+  status: () => request<Status>('/api/status'),
+  startScrape: () => request<{ startedAt: string }>('/api/scrape', { method: 'POST' }),
+};

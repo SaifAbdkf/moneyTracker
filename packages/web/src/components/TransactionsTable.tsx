@@ -1,0 +1,149 @@
+import { useMemo, useState } from 'react';
+import {
+  UNCATEGORIZED,
+  effectiveCategory,
+  type Config,
+  type Rules,
+  type Transaction,
+} from '@moneytracker/shared';
+import { formatShort } from '../lib/dates.ts';
+import { categoryColors, formatMoney } from '../lib/stats.ts';
+
+type SortKey = 'date' | 'description' | 'account' | 'category' | 'amount';
+
+export function TransactionsTable({
+  transactions,
+  rules,
+  config,
+  onOverride,
+}: {
+  transactions: Transaction[];
+  rules: Rules;
+  config: Config;
+  onOverride: (t: Transaction, category: string | null) => void;
+}) {
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'date', dir: -1 });
+
+  const colors = categoryColors(rules);
+  const categoryNames = [...rules.categories.map((c) => c.name), UNCATEGORIZED];
+  const accountName = (id: string) => config.accounts[id]?.name ?? `••${id}`;
+
+  const rows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filtered = q
+      ? transactions.filter((t) =>
+          `${t.description} ${t.descriptionExtra ?? ''}`.toLowerCase().includes(q),
+        )
+      : transactions;
+    const value = (t: Transaction): string | number => {
+      switch (sort.key) {
+        case 'date':
+          return t.date;
+        case 'description':
+          return t.description.toLowerCase();
+        case 'account':
+          return accountName(t.accountId);
+        case 'category':
+          return effectiveCategory(t);
+        case 'amount':
+          return t.amountCents;
+      }
+    };
+    return [...filtered].sort((a, b) => {
+      const va = value(a);
+      const vb = value(b);
+      return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
+    });
+  }, [transactions, search, sort, config]);
+
+  const total = rows.reduce((sum, t) => sum + t.amountCents, 0);
+
+  const header = (key: SortKey, label: string, className?: string) => (
+    <th
+      className={className}
+      onClick={() =>
+        setSort((s) => ({ key, dir: s.key === key ? (-s.dir as 1 | -1) : key === 'date' ? -1 : 1 }))
+      }
+      aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}
+    >
+      {label} {sort.key === key ? (sort.dir === 1 ? '↑' : '↓') : ''}
+    </th>
+  );
+
+  return (
+    <section className="panel table-panel">
+      <div className="table-tools">
+        <input
+          className="control"
+          placeholder="Search descriptions…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              {header('date', 'Date')}
+              {header('description', 'Description')}
+              {header('account', 'Account')}
+              {header('category', 'Category')}
+              {header('amount', 'Amount', 'num')}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((t) => {
+              const category = effectiveCategory(t);
+              const uncategorized = category === UNCATEGORIZED;
+              return (
+                <tr key={t.id} className={uncategorized ? 'uncategorized' : undefined}>
+                  <td className="date">{formatShort(t.date)}</td>
+                  <td>
+                    {t.description}
+                    {t.descriptionExtra && <span className="desc-extra">{t.descriptionExtra}</span>}
+                  </td>
+                  <td className="secondary">{accountName(t.accountId)}</td>
+                  <td>
+                    <div className="cat-cell">
+                      <span className="swatch" style={{ background: colors.get(category) }} />
+                      <select
+                        className="cat-select"
+                        value={category}
+                        onChange={(e) =>
+                          // Picking the rule-computed category clears the override.
+                          onOverride(t, e.target.value === t.category ? null : e.target.value)
+                        }
+                        aria-label={`Category for ${t.description}`}
+                      >
+                        {categoryNames.map((name) => (
+                          <option key={name} value={name}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                      {t.categoryOverride && (
+                        <span className="override-mark" title={`Rules say: ${t.category}`}>
+                          ✎
+                        </span>
+                      )}
+                      {uncategorized && <span className="warn-label">⚠</span>}
+                    </div>
+                  </td>
+                  <td className={`num ${t.amountCents > 0 ? 'amount-in' : ''}`}>
+                    {formatMoney(t.amountCents)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {rows.length === 0 && <div className="empty">No transactions match these filters.</div>}
+      </div>
+      <div className="table-footer">
+        <span>{rows.length} transactions</span>
+        <span>Net {formatMoney(total)}</span>
+      </div>
+    </section>
+  );
+}
