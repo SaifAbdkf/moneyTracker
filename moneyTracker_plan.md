@@ -183,6 +183,7 @@ type Transaction = {
   amountCents: number; // negative = money out, positive = money in (CAD)
   category: string; // computed by rules
   categoryOverride?: string; // manual; takes precedence, untouched by recategorize
+  note?: string; // user's explanation; searchable, never matched by rules
   source: 'json' | 'html'; // which extraction path produced it
   scrapedAt: string; // ISO timestamp of first insertion
 };
