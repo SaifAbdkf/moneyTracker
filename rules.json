@@ -1,0 +1,161 @@
+{
+  "categories": [
+    {
+      "name": "Transfer",
+      "color": "#64748b",
+      "excludeFromSpending": true,
+      "match": [
+        "payment - thank you",
+        "paiement - merci",
+        "online banking transfer",
+        "virement en ligne",
+        "/payment.*visa/"
+      ]
+    },
+    {
+      "name": "Income",
+      "color": "#22d3ee",
+      "excludeFromSpending": true,
+      "match": [
+        "payroll",
+        "dépôt de paie",
+        "direct deposit",
+        "dépôt direct",
+        "interest paid",
+        "intérêts payés"
+      ]
+    },
+    {
+      "name": "Groceries",
+      "color": "#4ade80",
+      "excludeFromSpending": false,
+      "match": [
+        "/\\bmetro\\b/",
+        "/\\bmaxi\\b/",
+        "/\\biga\\b/",
+        "provigo",
+        "super c",
+        "adonis",
+        "costco",
+        "walmart",
+        "loblaws",
+        "avril",
+        "marché"
+      ]
+    },
+    {
+      "name": "Dining",
+      "color": "#fb923c",
+      "excludeFromSpending": false,
+      "match": [
+        "tim hortons",
+        "starbucks",
+        "mcdonald",
+        "/^a&w/",
+        "subway",
+        "uber eats",
+        "ubereats",
+        "doordash",
+        "skipthedishes",
+        "restaurant",
+        "café",
+        "cafe"
+      ]
+    },
+    {
+      "name": "Alcohol",
+      "color": "#f43f5e",
+      "excludeFromSpending": false,
+      "match": ["/\\bsaq\\b/"]
+    },
+    {
+      "name": "Transport",
+      "color": "#a78bfa",
+      "excludeFromSpending": false,
+      "match": [
+        "/\\bstm\\b/",
+        "/\\bexo\\b/",
+        "bixi",
+        "communauto",
+        "uber trip",
+        "/\\buber \\*trip/",
+        "lyft",
+        "petro-canada",
+        "/\\bshell\\b/",
+        "esso",
+        "ultramar",
+        "couche-tard"
+      ]
+    },
+    {
+      "name": "Utilities",
+      "color": "#facc15",
+      "excludeFromSpending": false,
+      "match": [
+        "hydro-quebec",
+        "hydro-québec",
+        "hydro quebec",
+        "videotron",
+        "vidéotron",
+        "bell canada",
+        "bell mobility",
+        "fizz",
+        "koodo",
+        "fido",
+        "rogers",
+        "virgin plus"
+      ]
+    },
+    {
+      "name": "Health",
+      "color": "#34d399",
+      "excludeFromSpending": false,
+      "match": [
+        "pharmaprix",
+        "jean coutu",
+        "uniprix",
+        "familiprix",
+        "proxim",
+        "clinique",
+        "dentist"
+      ]
+    },
+    {
+      "name": "Shopping",
+      "color": "#60a5fa",
+      "excludeFromSpending": false,
+      "match": [
+        "amazon",
+        "amzn",
+        "dollarama",
+        "canadian tire",
+        "ikea",
+        "best buy",
+        "simons",
+        "winners"
+      ]
+    },
+    {
+      "name": "Subscriptions",
+      "color": "#e879f9",
+      "excludeFromSpending": false,
+      "match": [
+        "netflix",
+        "spotify",
+        "apple.com/bill",
+        "disney plus",
+        "crave",
+        "youtube premium",
+        "openai",
+        "anthropic",
+        "github"
+      ]
+    },
+    {
+      "name": "Fees",
+      "color": "#94a3b8",
+      "excludeFromSpending": false,
+      "match": ["monthly fee", "frais mensuels", "service charge", "/\\bnsf\\b/", "interest charge"]
+    }
+  ]
+}
