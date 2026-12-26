@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "explore": "tsx src/explore.ts",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "scrape": "tsx src/scrape.ts",
+    "recategorize": "tsx src/recategorize.ts"
   },
   "devDependencies": {
     "tsx": "^4.23.16"

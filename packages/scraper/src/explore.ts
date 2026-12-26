@@ -4,7 +4,8 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Page, Response } from 'playwright';
+import type { Response } from 'playwright';
+import { snapshot } from './debug.ts';
 import { launchBrowser, login } from './login.ts';
 import { DEBUG_DIR } from './paths.ts';
 import { ask } from './prompt.ts';
@@ -148,14 +149,6 @@ After each page has fully loaded, come back here and type a short label.`);
     for (const t of c.transactionLike)
       console.log(`  [${c.step}] ${c.url} → ${t.path} (${t.count} rows)`);
   }
-}
-
-async function snapshot(page: Page, outDir: string, step: string) {
-  const html = redactText(await page.content());
-  await fs.writeFile(path.join(outDir, `${step}.html`), html);
-  await fs.writeFile(path.join(outDir, `${step}.url.txt`), redactText(page.url()));
-  // Screenshots can't be redacted; they stay local in the gitignored data/ folder.
-  await page.screenshot({ path: path.join(outDir, `${step}.png`), fullPage: true });
 }
 
 main().catch((err) => {
