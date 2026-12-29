@@ -42,6 +42,14 @@ export type Category = {
   color: string; // "#rrggbb"
   excludeFromSpending: boolean;
   match: string[]; // substring keywords, or "/regex/" (always case-insensitive)
+  budget?: Budget;
+};
+
+/** A monthly spending limit. With rollover, each month's leftover (or overspend) carries forward. */
+export type Budget = {
+  monthlyCents: number; // positive, CAD
+  rollover: boolean;
+  since: string; // "YYYY-MM": first month counted toward rollover
 };
 
 /** Order of `categories` is match priority: first match wins. */

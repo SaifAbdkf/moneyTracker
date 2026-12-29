@@ -5,6 +5,7 @@ import {
   fromIso,
   monthOf,
   monthRange,
+  monthsAhead,
   monthsBetween,
   presetRange,
   toIso,
@@ -13,6 +14,9 @@ import {
 import { categoryColors } from '../lib/stats.ts';
 import { rangeOf, type Filters } from '../filters.ts';
 import { MultiSelect } from './MultiSelect.tsx';
+
+/** Future months offered in the month picker, to project budget carry-over. */
+const PROJECTED_MONTHS = 2;
 
 export function FilterBar({
   filters,
@@ -37,12 +41,15 @@ export function FilterBar({
     .filter(([, a]) => a.enabled)
     .map(([last4, a]) => ({ value: last4, label: `${a.name} ••${last4}` }));
 
-  // Months from the oldest transaction through this month, grouped by year, newest first.
+  // Months from the oldest transaction through PROJECTED_MONTHS past this one (for budget
+  // projections), grouped by year, newest first.
+  const thisMonth = toIso(new Date()).slice(0, 7);
   const monthsByYear = useMemo(() => {
     const today = toIso(new Date());
     const oldest = transactions.reduce((min, t) => (t.date < min ? t.date : min), today);
+    const last = `${monthsAhead(today, PROJECTED_MONTHS)}-01`;
     const byYear = new Map<string, string[]>();
-    for (const ym of monthsBetween(oldest, today).reverse()) {
+    for (const ym of monthsBetween(oldest, last).reverse()) {
       const year = ym.slice(0, 4);
       byYear.set(year, [...(byYear.get(year) ?? []), ym]);
     }
@@ -95,6 +102,7 @@ export function FilterBar({
                   month: 'long',
                   year: 'numeric',
                 })}
+                {ym > thisMonth && ' (projected)'}
               </option>
             ))}
           </optgroup>

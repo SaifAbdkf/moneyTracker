@@ -123,16 +123,18 @@ export function TransactionsTable({
                 <tr key={t.id} className={uncategorized ? 'uncategorized' : undefined}>
                   <td className="date">{formatShort(t.date)}</td>
                   <td>
-                    {t.description}
-                    {!t.note && editingNote !== t.id && (
-                      <button
-                        className="btn ghost note-btn"
-                        onClick={() => setEditingNote(t.id)}
-                        title="Add a note explaining this transaction"
-                      >
-                        + note
-                      </button>
-                    )}
+                    <span className="desc-main">
+                      {t.description}
+                      {!t.note && editingNote !== t.id && (
+                        <button
+                          className="btn ghost note-btn"
+                          onClick={() => setEditingNote(t.id)}
+                          title="Add a note explaining this transaction"
+                        >
+                          + note
+                        </button>
+                      )}
+                    </span>
                     {t.descriptionExtra && <span className="desc-extra">{t.descriptionExtra}</span>}
                     <NoteEditor
                       note={t.note}

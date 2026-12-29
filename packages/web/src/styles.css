@@ -470,19 +470,29 @@ tr.uncategorized td:first-child {
 }
 
 /* ── Row "+ rule" action ─────────────────────────────── */
-/* Hover-only row actions. "+ note" sits inline after the description; "+ rule" floats over the
-   category cell's right edge (only on uncategorized rows) so neither takes layout space at rest. */
+/* Hover-only row actions. "+ note" is pinned just after the description text without taking
+   layout space, and shows only when the pointer is over its own spot; "+ rule" floats over the
+   category cell's right edge (only on uncategorized rows) and shows on row hover. */
+.desc-main {
+  position: relative;
+}
 .note-btn {
-  display: none;
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
   margin-left: 6px;
   padding: 1px 6px;
   font-size: 11px;
+  white-space: nowrap;
   color: var(--text-muted);
-  vertical-align: 1px;
+  opacity: 0;
+  z-index: 1;
 }
-tr:hover .note-btn,
-.note-btn:focus {
-  display: inline-block;
+.btn.ghost.note-btn:hover,
+.btn.ghost.note-btn:focus-visible {
+  opacity: 1;
+  background: var(--surface-2);
 }
 td.cat-td {
   position: relative;
@@ -832,5 +842,175 @@ tr:hover .row-action,
 }
 .tile-editor-actions .btn {
   padding: 3px 8px;
+  font-size: 12px;
+}
+
+/* ── Budgets ─────────────────────────────────────────── */
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.panel-head h2 {
+  margin: 0;
+}
+.panel-head > span {
+  font-size: 12px;
+}
+.budgets {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.budget {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 6px 8px;
+  margin: 0 -8px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.budget:hover {
+  background: var(--surface-hover);
+}
+.budget.selected {
+  border-color: var(--accent);
+}
+.budget-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.budget-bar {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--gridline);
+  overflow: hidden;
+}
+.budget-debt {
+  background: var(--critical);
+}
+.budget-spent {
+  background: var(--series-1);
+}
+/* Over budget: where the budget ran out. */
+.budget-bar .limit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text-primary);
+}
+/* Where spending would be if it were spread evenly over the month. */
+.budget-bar .pace {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text-muted);
+  border-radius: 1px;
+}
+.budget-left {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.budget-left.over {
+  color: var(--critical);
+}
+.budget-carry {
+  font-size: 12px;
+  text-align: right;
+}
+.budget-carry.debt {
+  color: var(--critical);
+}
+.budget-editor {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.budget-input {
+  width: 90px;
+}
+.budget-share {
+  font-size: 12px;
+  margin-left: -6px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Floats over the settings page; fixed so it never pushes content around. */
+.budget-pie,
+.budget-pie-toggle {
+  position: fixed;
+  top: 72px;
+  right: 20px;
+  z-index: 20;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+.budget-pie {
+  width: 280px;
+  max-height: calc(100vh - 170px);
+  overflow: auto;
+  background: var(--surface-2);
+}
+.budget-pie .panel-head .btn {
+  padding: 2px 8px;
+}
+.budget-pie-chart {
+  position: relative;
+}
+.budget-pie-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-size: 12px;
+}
+.budget-pie-center .tile-value {
+  font-size: 20px;
+}
+.budget-pie-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.budget-pie-legend > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 48px;
+  gap: 8px;
+  align-items: center;
+}
+.budget-pie-legend .num.muted {
+  text-align: right;
+}
+.budget-pie-foot {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.budget-note {
+  margin: -4px 0 10px;
   font-size: 12px;
 }

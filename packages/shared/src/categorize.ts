@@ -82,6 +82,12 @@ export function validateRules(rules: Rules): string[] {
         }
       }
     }
+    if (c.budget) {
+      if (!Number.isInteger(c.budget.monthlyCents) || c.budget.monthlyCents <= 0)
+        errors.push(`Category ${label} needs a budget above $0`);
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(c.budget.since))
+        errors.push(`Category ${label} has an invalid budget start month "${c.budget.since}"`);
+    }
   });
   return errors;
 }

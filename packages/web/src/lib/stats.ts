@@ -6,7 +6,7 @@ import {
   type Rules,
   type Transaction,
 } from '@moneytracker/shared';
-import { addDays, weekStart } from './dates.ts';
+import { addDays, monthRange, monthsBetween, toIso, weekStart } from './dates.ts';
 
 /** Category name whose money counts as income in the summary tiles. */
 export const INCOME_CATEGORY = 'Income';
@@ -53,6 +53,28 @@ export function summarize(txns: Transaction[], rules: Rules) {
     else if (effectiveCategory(t) === INCOME_CATEGORY) income += t.amountCents;
   }
   return { spent, income, net: income - spent };
+}
+
+/**
+ * Average monthly income over the last `months` full months (the current month is excluded).
+ * Months before the oldest transaction have no data, so they're left out rather than
+ * averaged in as $0. Returns 0 when there's no full month of data yet.
+ */
+export function averageMonthlyIncome(txns: Transaction[], months = 3, today = toIso(new Date())) {
+  if (txns.length === 0) return 0;
+  const oldest = txns.reduce((min, t) => (t.date < min ? t.date : min), today).slice(0, 7);
+  const d = new Date(`${today.slice(0, 7)}-01T12:00:00`);
+  d.setMonth(d.getMonth() - months);
+  const window = monthsBetween(toIso(d), today)
+    .slice(0, months)
+    .filter((ym) => ym >= oldest);
+  if (window.length === 0) return 0;
+  const from = monthRange(window[0]!).from!;
+  const to = monthRange(window.at(-1)!).to!;
+  const total = txns
+    .filter((t) => t.date >= from && t.date <= to && effectiveCategory(t) === INCOME_CATEGORY)
+    .reduce((sum, t) => sum + t.amountCents, 0);
+  return Math.round(total / window.length);
 }
 
 /** Spending per category, largest first; categories with net refunds are dropped. */

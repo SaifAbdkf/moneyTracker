@@ -24,9 +24,25 @@
         "dépôt direct",
         "interest paid",
         "intérêts payés",
-        "dépôt auto - virements par courriel",
-        "TECHNOLOGIES CLICCASH",
-        "received"
+        "TECHNOLOGIES CLICCASH"
+      ]
+    },
+    {
+      "name": "Irregular income",
+      "color": "#c98a2b",
+      "excludeFromSpending": true,
+      "match": [
+        "dépôt de chèque",
+        "depot de cheque",
+        "cheque deposit",
+        "mobile deposit",
+        "dépôt auto",
+        "autodeposit",
+        "e-transfer received",
+        "virement reçu",
+        "received money",
+        "dépôt au guichet",
+        "atm deposit"
       ]
     },
     {
@@ -54,7 +70,12 @@
         "fruiterie plate",
         "fruits",
         "depanneur"
-      ]
+      ],
+      "budget": {
+        "monthlyCents": 40000,
+        "rollover": true,
+        "since": "2026-11"
+      }
     },
     {
       "name": "solo restaurant",
@@ -76,13 +97,30 @@
         "couche-tard",
         "a & w",
         "shawarmania"
-      ]
+      ],
+      "budget": {
+        "monthlyCents": 6000,
+        "rollover": true,
+        "since": "2026-11"
+      }
     },
     {
       "name": "going out",
       "color": "#d55181",
       "excludeFromSpending": false,
-      "match": ["/\\bsaq\\b/", "il bazzali", "la louche", "bar pamplemouss", "saq", "bar"]
+      "match": [
+        "/\\bsaq\\b/",
+        "il bazzali",
+        "la louche",
+        "bar pamplemouss",
+        "saq",
+        "bar"
+      ],
+      "budget": {
+        "monthlyCents": 30000,
+        "rollover": true,
+        "since": "2026-11"
+      }
     },
     {
       "name": "Transport",
@@ -101,7 +139,12 @@
         "esso",
         "ultramar",
         "chrono-recharge opus"
-      ]
+      ],
+      "budget": {
+        "monthlyCents": 11000,
+        "rollover": false,
+        "since": "2026-12"
+      }
     },
     {
       "name": "rent & Utilities",
@@ -122,7 +165,12 @@
         "virgin plus",
         "davoli",
         "frais mensuels"
-      ]
+      ],
+      "budget": {
+        "monthlyCents": 110000,
+        "rollover": false,
+        "since": "2026-12"
+      }
     },
     {
       "name": "Health",
@@ -181,16 +229,27 @@
       ]
     },
     {
-      "name": "travel",
+      "name": "travel & big plans",
       "color": "#e53883",
       "excludeFromSpending": false,
-      "match": ["airbnb * hmx92d3bsh", "tap air", "eurostar"]
+      "match": [
+        "airbnb * hmx92d3bsh",
+        "tap air",
+        "eurostar"
+      ],
+      "budget": {
+        "monthlyCents": 80000,
+        "rollover": true,
+        "since": "2026-11"
+      }
     },
     {
       "name": "debt",
       "color": "#ff0000",
       "excludeFromSpending": false,
-      "match": ["vers prt brc"]
+      "match": [
+        "vers prt brc"
+      ]
     },
     {
       "name": "sport",

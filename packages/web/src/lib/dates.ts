@@ -70,6 +70,13 @@ export function monthOf(range: Range): string | null {
   return r.from === range.from && r.to === range.to ? ym : null;
 }
 
+/** "YYYY-MM" of the month `n` months after the one containing `iso`. */
+export function monthsAhead(iso: string, n: number): string {
+  const d = fromIso(`${iso.slice(0, 7)}-01`);
+  d.setMonth(d.getMonth() + n);
+  return toIso(d).slice(0, 7);
+}
+
 /** Every "YYYY-MM" from `from`'s month through `to`'s, oldest first. */
 export function monthsBetween(from: string, to: string): string[] {
   const out: string[] = [];

@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { effectiveCategory, validateRules, type Config, type Rules } from '@moneytracker/shared';
 import { api } from '../api.ts';
+import { BudgetPie } from '../components/BudgetPie.tsx';
 import { CategoryEditor, type DraftCategory } from '../components/CategoryEditor.tsx';
 import { diffRules, nextColor } from '../lib/preview.ts';
+import { averageMonthlyIncome } from '../lib/stats.ts';
 import type { Data } from '../useData.ts';
 
 const toDraft = (rules: Rules): DraftCategory[] =>
   rules.categories.map((c) => ({ ...c, key: crypto.randomUUID(), originalName: c.name }));
 
 const toRules = (draft: DraftCategory[]): Rules => ({
-  categories: draft.map(({ key: _key, originalName: _orig, ...c }) => ({
+  categories: draft.map(({ key: _key, originalName: _orig, budget, ...c }) => ({
     ...c,
     name: c.name.trim(),
+    // Budgets only make sense for spending; dropping undefined keeps the dirty check exact.
+    ...(budget && !c.excludeFromSpending ? { budget } : {}),
   })),
 });
 
@@ -45,6 +49,8 @@ export function Settings({ data, onSaved }: { data: Data; onSaved: () => Promise
       window.removeEventListener('hashchange', onHash);
     };
   }, [dirty]);
+
+  const monthlyIncome = useMemo(() => averageMonthlyIncome(data.transactions), [data.transactions]);
 
   const update = (i: number, c: DraftCategory) =>
     setDraft((d) => d.map((x, j) => (j === i ? c : x)));
@@ -134,6 +140,7 @@ export function Settings({ data, onSaved }: { data: Data; onSaved: () => Promise
               count={draft.length}
               rules={draftRules}
               transactions={data.transactions}
+              monthlyIncome={monthlyIncome}
               onChange={(next) => update(i, next)}
               onMove={move}
               onDelete={() => remove(i)}
@@ -153,6 +160,8 @@ export function Settings({ data, onSaved }: { data: Data; onSaved: () => Promise
       </section>
 
       <AccountsEditor config={data.config} onSaved={onSaved} />
+
+      <BudgetPie rules={draftRules} monthlyIncome={monthlyIncome} />
 
       {(dirty || message) && (
         <div className={`save-bar ${message?.kind === 'error' ? 'error' : ''}`}>

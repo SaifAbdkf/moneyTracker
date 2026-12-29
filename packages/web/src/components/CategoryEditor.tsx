@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import type { Category, Rules, Transaction } from '@moneytracker/shared';
+import type { Budget, Category, Rules, Transaction } from '@moneytracker/shared';
+import { addDays, fromIso, monthsBetween, toIso } from '../lib/dates.ts';
+import { formatMoney } from '../lib/stats.ts';
 import { KeywordPreview } from './KeywordPreview.tsx';
 
 export type DraftCategory = Category & {
@@ -13,6 +15,7 @@ export function CategoryEditor({
   count,
   rules,
   transactions,
+  monthlyIncome,
   onChange,
   onMove,
   onDelete,
@@ -23,6 +26,7 @@ export function CategoryEditor({
   count: number;
   rules: Rules;
   transactions: Transaction[];
+  monthlyIncome: number; // average cents/month, for the "% of income" hint
   onChange: (c: DraftCategory) => void;
   onMove: (from: number, to: number) => void;
   onDelete: () => void;
@@ -105,6 +109,14 @@ export function CategoryEditor({
         </button>
       </div>
 
+      {!category.excludeFromSpending && (
+        <BudgetEditor
+          budget={category.budget}
+          monthlyIncome={monthlyIncome}
+          onChange={(budget) => onChange({ ...category, budget })}
+        />
+      )}
+
       <div className="chips">
         {category.match.map((k) => (
           <span className={`chip ${/^\/.+\/$/.test(k) ? 'regex' : ''}`} key={k}>
@@ -138,6 +150,102 @@ export function CategoryEditor({
         category={category.name}
         keyword={keyword}
       />
+    </div>
+  );
+}
+
+const monthLabel = (ym: string) =>
+  fromIso(`${ym}-01`).toLocaleDateString('en-CA', { month: 'short', year: 'numeric' });
+
+function BudgetEditor({
+  budget,
+  monthlyIncome,
+  onChange,
+}: {
+  budget: Budget | undefined;
+  monthlyIncome: number;
+  onChange: (b: Budget | undefined) => void;
+}) {
+  // Text state so typing "12." isn't reformatted mid-keystroke.
+  const [text, setText] = useState(budget ? String(budget.monthlyCents / 100) : '');
+  const thisMonth = toIso(new Date()).slice(0, 7);
+  // Rollover can start up to two years back (or earlier if already saved that way).
+  const twoYearsAgo = addDays(toIso(new Date()), -730);
+  const startMonths = monthsBetween(
+    budget && budget.since < twoYearsAgo ? budget.since : twoYearsAgo,
+    thisMonth,
+  ).reverse();
+
+  const setAmount = (value: string) => {
+    setText(value);
+    const cents = Math.round(Number(value) * 100);
+    if (!value.trim() || !Number.isFinite(cents) || cents <= 0) {
+      onChange(undefined);
+      return;
+    }
+    onChange({
+      monthlyCents: cents,
+      rollover: budget?.rollover ?? false,
+      since: budget?.since ?? thisMonth,
+    });
+  };
+
+  return (
+    <div className="budget-editor">
+      <label className="toggle">
+        Monthly budget $
+        <input
+          className="control budget-input"
+          type="number"
+          min="0"
+          step="any"
+          inputMode="decimal"
+          placeholder="none"
+          value={text}
+          onChange={(e) => setAmount(e.target.value)}
+        />
+      </label>
+      {budget && monthlyIncome > 0 && (
+        <span
+          className="muted budget-share"
+          title={`Average monthly income over the last 3 full months with data: ${formatMoney(monthlyIncome)}`}
+        >
+          {((budget.monthlyCents / monthlyIncome) * 100).toFixed(1)}% of income
+        </span>
+      )}
+      {budget && (
+        <>
+          <label className="toggle" title="Carry leftover (or overspending) into next month">
+            <input
+              type="checkbox"
+              checked={budget.rollover}
+              onChange={(e) => onChange({ ...budget, rollover: e.target.checked })}
+            />
+            Roll over
+          </label>
+          {budget.rollover && (
+            <label className="toggle">
+              since
+              <select
+                className="control"
+                value={budget.since}
+                onChange={(e) => onChange({ ...budget, since: e.target.value })}
+              >
+                {startMonths.map((ym) => (
+                  <option key={ym} value={ym}>
+                    {monthLabel(ym)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {budget.rollover && budget.since === thisMonth && (
+            <span className="muted budget-share">
+              Nothing carries until next month. Pick an earlier month to count past months.
+            </span>
+          )}
+        </>
+      )}
     </div>
   );
 }

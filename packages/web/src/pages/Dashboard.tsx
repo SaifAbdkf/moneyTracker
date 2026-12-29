@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { withPaybacks, type BalanceItem, type Transaction } from '@moneytracker/shared';
 import { BalanceTiles } from '../components/BalanceTiles.tsx';
+import { BudgetPanel } from '../components/BudgetPanel.tsx';
 import { CategoryChart } from '../components/CategoryChart.tsx';
 import { SummaryTiles } from '../components/SummaryTiles.tsx';
 import { TopMerchants } from '../components/TopMerchants.tsx';
 import { TransactionsTable } from '../components/TransactionsTable.tsx';
 import { WeeklyChart } from '../components/WeeklyChart.tsx';
-import { addDays, previousRange, toIso } from '../lib/dates.ts';
+import { addDays, monthOf, previousRange, toIso } from '../lib/dates.ts';
 import { applyFilters, matchesDimensions, rangeOf, type Filters } from '../filters.ts';
 import type { Data } from '../useData.ts';
 
@@ -47,6 +48,9 @@ export function Dashboard({
     [transactions, filters],
   );
 
+  // Budgets are monthly: the month picked in the filter, else the month the range ends in.
+  const budgetMonth = monthOf(range) ?? (range.to ?? toIso(new Date())).slice(0, 7);
+
   const toggleCategory = (name: string) =>
     onFilters({
       ...filters,
@@ -70,6 +74,13 @@ export function Dashboard({
       <div className="charts">
         <BalanceTiles balances={data.balances} config={config} onSaveItems={onSaveBalanceItems} />
         <SummaryTiles current={current} previous={previous} rules={rules} />
+        <BudgetPanel
+          transactions={transactions}
+          rules={rules}
+          month={budgetMonth}
+          selected={filters.categories}
+          onToggle={toggleCategory}
+        />
         <CategoryChart
           transactions={current}
           rules={rules}

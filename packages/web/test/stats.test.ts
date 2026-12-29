@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Rules, Transaction } from '@moneytracker/shared';
 import { previousRange, presetRange, weekStart } from '../src/lib/dates.ts';
 import {
+  averageMonthlyIncome,
   merchantOf,
   niceTicks,
   spendingByCategory,
@@ -115,5 +116,26 @@ describe('niceTicks', () => {
     expect(niceTicks(380000)).toEqual([0, 100000, 200000, 300000, 400000]);
     expect(niceTicks(10620)).toEqual([0, 5000, 10000, 15000]);
     expect(niceTicks(0)).toEqual([0]);
+  });
+});
+
+describe('averageMonthlyIncome', () => {
+  it('averages the last full months, ignoring the current one', () => {
+    const txns = [
+      tx('2026-08-31', 999999, 'Income'), // outside the window
+      tx('2026-09-15', 300000, 'Income'),
+      tx('2026-10-15', 300000, 'Income'),
+      tx('2026-11-30', 600000, 'Income'),
+      tx('2026-11-20', -5000, 'Groceries'),
+      tx('2026-12-01', 999999, 'Income'), // current month
+    ];
+    expect(averageMonthlyIncome(txns, 3, '2026-12-29')).toBe(400000);
+  });
+
+  it('only averages months that have data', () => {
+    const txns = [tx('2026-11-03', 356091, 'Income'), tx('2026-12-03', 356091, 'Income')];
+    expect(averageMonthlyIncome(txns, 3, '2026-12-29')).toBe(356091);
+    // Nothing before the current month yet.
+    expect(averageMonthlyIncome(txns, 3, '2026-11-20')).toBe(0);
   });
 });
