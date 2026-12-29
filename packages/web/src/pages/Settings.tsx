@@ -219,7 +219,9 @@ function AccountsEditor({ config, onSaved }: { config: Config; onSaved: () => Pr
       <div className="settings-head">
         <div>
           <h1>Accounts</h1>
-          <p className="muted">Only enabled accounts are synced. Disabling keeps existing data.</p>
+          <p className="muted">
+            Only enabled accounts are synced and shown in filters. Disabling keeps existing data.
+          </p>
         </div>
       </div>
       <div className="panel accounts">
@@ -232,7 +234,8 @@ function AccountsEditor({ config, onSaved }: { config: Config; onSaved: () => Pr
               aria-label={`Name for account ${last4}`}
             />
             <span className="muted">
-              ••{last4} · {a.type} · {a.rbcAccountId}
+              ••{last4} · {a.type} ·{' '}
+              {a.source === 'manual' ? 'imported from files' : a.rbcAccountId}
             </span>
             <span className="spacer" />
             <label className="toggle">
@@ -241,7 +244,7 @@ function AccountsEditor({ config, onSaved }: { config: Config; onSaved: () => Pr
                 checked={a.enabled}
                 onChange={(e) => set(last4, { enabled: e.target.checked })}
               />
-              Sync
+              {a.source === 'manual' ? 'Show' : 'Sync'}
             </label>
           </div>
         ))}

@@ -1,8 +1,35 @@
 {
   "accounts": {
-    "8315": { "name": "Chequing", "type": "debit", "rbcAccountId": "C001", "enabled": true },
-    "8943": { "name": "Visa", "type": "credit", "rbcAccountId": "V003", "enabled": true },
-    "2343": { "name": "Savings", "type": "debit", "rbcAccountId": "S001", "enabled": false },
-    "0084": { "name": "Visa (old)", "type": "credit", "rbcAccountId": "V001", "enabled": false }
+    "8315": {
+      "name": "Chequing",
+      "type": "debit",
+      "rbcAccountId": "C001",
+      "enabled": true
+    },
+    "8943": {
+      "name": "Visa",
+      "type": "credit",
+      "rbcAccountId": "V003",
+      "enabled": true
+    },
+    "2343": {
+      "name": "Savings",
+      "type": "debit",
+      "rbcAccountId": "S001",
+      "enabled": false
+    },
+    "0084": {
+      "name": "Visa (old)",
+      "type": "credit",
+      "rbcAccountId": "V001",
+      "enabled": false
+    },
+    "7911": {
+      "name": "Wise EUR",
+      "type": "debit",
+      "rbcAccountId": "WISE",
+      "enabled": true,
+      "source": "manual"
+    }
   }
 }

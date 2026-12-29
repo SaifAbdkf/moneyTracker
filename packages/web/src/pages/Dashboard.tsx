@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import type { Transaction } from '@moneytracker/shared';
+import { withPaybacks, type BalanceItem, type Transaction } from '@moneytracker/shared';
+import { BalanceTiles } from '../components/BalanceTiles.tsx';
 import { CategoryChart } from '../components/CategoryChart.tsx';
 import { SummaryTiles } from '../components/SummaryTiles.tsx';
 import { TopMerchants } from '../components/TopMerchants.tsx';
@@ -16,6 +17,8 @@ export function Dashboard({
   onOverride,
   onNote,
   onCreateRule,
+  onLink,
+  onSaveBalanceItems,
 }: {
   data: Data;
   filters: Filters;
@@ -23,8 +26,12 @@ export function Dashboard({
   onOverride: (t: Transaction, category: string | null) => void;
   onNote: (t: Transaction, note: string | null) => void;
   onCreateRule: (t: Transaction) => void;
+  onLink: (t: Transaction) => void;
+  onSaveBalanceItems: (items: BalanceItem[]) => Promise<void>;
 }) {
-  const { transactions, rules, config } = data;
+  const { rules, config } = data;
+  // Expenses reduced by linked paybacks, so every total shows only your share.
+  const transactions = useMemo(() => withPaybacks(data.transactions), [data.transactions]);
   const range = useMemo(() => rangeOf(filters), [filters]);
 
   const current = useMemo(
@@ -52,13 +59,16 @@ export function Dashboard({
     <main className="dashboard">
       <TransactionsTable
         transactions={current}
+        all={transactions}
         rules={rules}
         config={config}
         onOverride={onOverride}
         onNote={onNote}
         onCreateRule={onCreateRule}
+        onLink={onLink}
       />
       <div className="charts">
+        <BalanceTiles balances={data.balances} config={config} onSaveItems={onSaveBalanceItems} />
         <SummaryTiles current={current} previous={previous} rules={rules} />
         <CategoryChart
           transactions={current}

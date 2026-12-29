@@ -2,15 +2,22 @@ import { useMemo, useState } from 'react';
 import {
   UNCATEGORIZED,
   effectiveCategory,
+  isPayback,
   type Config,
   type Rules,
   type Transaction,
 } from '@moneytracker/shared';
 import { formatShort } from '../lib/dates.ts';
-import { categoryColors, formatMoney } from '../lib/stats.ts';
+import { categoryColors, formatCurrency, formatMoney } from '../lib/stats.ts';
 import { NoteEditor } from './NoteEditor.tsx';
 
 type SortKey = 'date' | 'description' | 'account' | 'category' | 'amount';
+
+/** Dashboard rows: expenses may be reduced by linked paybacks (see withPaybacks). */
+type Row = Transaction & { paidBackCents?: number; grossCents?: number };
+
+/** What actually moved through the account, before paybacks. */
+const grossOf = (t: Row) => t.grossCents ?? t.amountCents;
 
 export function TransactionsTable({
   transactions,
@@ -19,13 +26,17 @@ export function TransactionsTable({
   onOverride,
   onNote,
   onCreateRule,
+  onLink,
+  all,
 }: {
-  transactions: Transaction[];
+  transactions: Row[];
+  all: Row[]; // unfiltered, to describe linked expenses outside the current filters
   rules: Rules;
   config: Config;
   onOverride: (t: Transaction, category: string | null) => void;
   onNote: (t: Transaction, note: string | null) => void;
   onCreateRule: (t: Transaction) => void;
+  onLink: (t: Transaction) => void;
 }) {
   const [search, setSearch] = useState('');
   const [editingNote, setEditingNote] = useState<string | null>(null);
@@ -42,7 +53,7 @@ export function TransactionsTable({
           `${t.description} ${t.descriptionExtra ?? ''} ${t.note ?? ''}`.toLowerCase().includes(q),
         )
       : transactions;
-    const value = (t: Transaction): string | number => {
+    const value = (t: Row): string | number => {
       switch (sort.key) {
         case 'date':
           return t.date;
@@ -53,7 +64,7 @@ export function TransactionsTable({
         case 'category':
           return effectiveCategory(t);
         case 'amount':
-          return t.amountCents;
+          return t.amountCents; // your share, as displayed
       }
     };
     return [...filtered].sort((a, b) => {
@@ -63,7 +74,13 @@ export function TransactionsTable({
     });
   }, [transactions, search, sort, config]);
 
-  const total = rows.reduce((sum, t) => sum + t.amountCents, 0);
+  const total = rows.reduce((sum, t) => sum + grossOf(t), 0);
+  const describe = (id: string) => {
+    const t = all.find((x) => x.id === id);
+    return t
+      ? `${formatShort(t.date)} ${t.descriptionExtra ?? t.description}`
+      : 'a deleted expense';
+  };
 
   const header = (key: SortKey, label: string, className?: string) => (
     <th
@@ -149,6 +166,19 @@ export function TransactionsTable({
                           ✎
                         </span>
                       )}
+                      {isPayback(t) && (
+                        <button
+                          className="btn ghost link-btn"
+                          onClick={() => onLink(t)}
+                          title={
+                            t.linkedTo?.length
+                              ? `Pays back: ${t.linkedTo.map(describe).join(', ')}`
+                              : 'Link to the expense(s) this money reimburses'
+                          }
+                        >
+                          {t.linkedTo?.length ? `🔗 ${t.linkedTo.length} linked` : '🔗 link'}
+                        </button>
+                      )}
                       {uncategorized && <span className="warn-label">⚠</span>}
                       {uncategorized && (
                         <button
@@ -162,7 +192,23 @@ export function TransactionsTable({
                     </div>
                   </td>
                   <td className={`num ${t.amountCents > 0 ? 'amount-in' : ''}`}>
-                    {formatMoney(t.amountCents)}
+                    <span title={t.paidBackCents ? 'Your share after paybacks' : undefined}>
+                      {formatMoney(t.amountCents)}
+                    </span>
+                    {t.paidBackCents !== undefined && (
+                      <div className="amount-paidback">
+                        <s>{formatMoney(grossOf(t))}</s>
+                        <span className="back">↩ {formatMoney(t.paidBackCents)} back</span>
+                      </div>
+                    )}
+                    {t.original && (
+                      <div
+                        className="amount-original"
+                        title={`1 ${t.original.currency} = ${t.original.rate} CAD`}
+                      >
+                        {formatCurrency(t.original.amountCents, t.original.currency)}
+                      </div>
+                    )}
                   </td>
                 </tr>
               );

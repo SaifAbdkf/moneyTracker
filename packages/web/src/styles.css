@@ -264,6 +264,10 @@ tr:hover td {
 .amount-in {
   color: var(--good);
 }
+.amount-original {
+  font-size: 11px;
+  color: var(--text-muted);
+}
 tr.uncategorized td:first-child {
   box-shadow: inset 3px 0 0 var(--warning);
 }
@@ -714,4 +718,119 @@ tr:hover .row-action,
   justify-content: flex-end;
   gap: 8px;
   margin-top: 14px;
+}
+
+/* ── Pay back links ──────────────────────────────────── */
+.amount-paidback {
+  font-size: 11px;
+  color: var(--text-muted);
+  cursor: help;
+}
+.amount-paidback s {
+  margin-right: 4px;
+}
+.amount-paidback .back {
+  color: var(--good);
+}
+.link-btn {
+  font-size: 11px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+.link-dialog {
+  width: min(680px, calc(100vw - 32px));
+}
+.link-dialog > .control {
+  width: 100%;
+}
+.link-list {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  max-height: 340px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.link-list li + li {
+  border-top: 1px solid var(--border);
+}
+.link-list label {
+  display: grid;
+  grid-template-columns: auto 52px 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.link-list label:hover {
+  background: var(--surface-2);
+}
+.link-desc {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.link-list .empty {
+  padding: 12px;
+}
+
+/* ── Balances (where I stand) ────────────────────────── */
+.balances {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.balances-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.balances-head strong {
+  color: var(--text-primary);
+  margin-left: 6px;
+}
+.balance-row + .balances-head {
+  margin-top: 4px;
+}
+.balance-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+.tile-button {
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.tile-button:hover,
+.tile-add:hover {
+  border-color: var(--text-muted);
+}
+.tile-add {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: transparent;
+  border-style: dashed;
+  cursor: pointer;
+  min-height: 74px;
+}
+.tile-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tile-editor-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.tile-editor-actions .btn {
+  padding: 3px 8px;
+  font-size: 12px;
 }

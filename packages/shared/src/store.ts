@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Config, Rules, State, Transaction } from './types.ts';
+import type { BalanceItem, Config, Rules, State, Transaction } from './types.ts';
 
 // Node-only (uses node:fs); imported via "@moneytracker/shared/store" so the web bundle never pulls it in.
 
@@ -11,6 +11,7 @@ export const DATA_DIR = path.join(ROOT, 'data');
 export const FILES = {
   transactions: path.join(DATA_DIR, 'transactions.json'),
   state: path.join(DATA_DIR, 'state.json'),
+  balanceItems: path.join(DATA_DIR, 'balance-items.json'),
   lock: path.join(DATA_DIR, '.scrape.lock'),
   backups: path.join(DATA_DIR, 'backups'),
   rules: path.join(ROOT, 'rules.json'),
@@ -40,6 +41,7 @@ export const loadTransactions = () => readJson<Transaction[]>(FILES.transactions
 export const loadState = () => readJson<State>(FILES.state, { accounts: {} });
 export const loadRules = () => readJson<Rules>(FILES.rules, { categories: [] });
 export const loadConfig = () => readJson<Config>(FILES.config, { accounts: {} });
+export const loadBalanceItems = () => readJson<BalanceItem[]>(FILES.balanceItems, []);
 
 /** Copies the current transactions file into data/backups/, keeping the newest MAX_BACKUPS. */
 export async function backupTransactions(): Promise<void> {

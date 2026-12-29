@@ -56,6 +56,32 @@ export function previousRange(range: Range): Range | null {
   return { from: addDays(to, -days), to };
 }
 
+/** First → last day of a "YYYY-MM" month. */
+export function monthRange(ym: string): Range {
+  const d = fromIso(`${ym}-01`);
+  return { from: `${ym}-01`, to: toIso(new Date(d.getFullYear(), d.getMonth() + 1, 0)) };
+}
+
+/** The "YYYY-MM" month `range` covers exactly, or null if it isn't a whole month. */
+export function monthOf(range: Range): string | null {
+  if (!range.from || !range.to) return null;
+  const ym = range.from.slice(0, 7);
+  const r = monthRange(ym);
+  return r.from === range.from && r.to === range.to ? ym : null;
+}
+
+/** Every "YYYY-MM" from `from`'s month through `to`'s, oldest first. */
+export function monthsBetween(from: string, to: string): string[] {
+  const out: string[] = [];
+  const d = fromIso(`${from.slice(0, 7)}-01`);
+  const end = to.slice(0, 7);
+  for (let ym = from.slice(0, 7); ym <= end; ym = toIso(d).slice(0, 7)) {
+    out.push(ym);
+    d.setMonth(d.getMonth() + 1);
+  }
+  return out;
+}
+
 export const inRange = (date: string, r: Range) =>
   (!r.from || date >= r.from) && (!r.to || date <= r.to);
 

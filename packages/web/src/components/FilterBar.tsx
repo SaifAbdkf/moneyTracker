@@ -1,7 +1,17 @@
-import { UNCATEGORIZED, type Config, type Rules } from '@moneytracker/shared';
-import { PRESETS, presetRange, type Preset } from '../lib/dates.ts';
+import { useMemo } from 'react';
+import { UNCATEGORIZED, type Config, type Rules, type Transaction } from '@moneytracker/shared';
+import {
+  PRESETS,
+  fromIso,
+  monthOf,
+  monthRange,
+  monthsBetween,
+  presetRange,
+  toIso,
+  type Preset,
+} from '../lib/dates.ts';
 import { categoryColors } from '../lib/stats.ts';
-import type { Filters } from '../filters.ts';
+import { rangeOf, type Filters } from '../filters.ts';
 import { MultiSelect } from './MultiSelect.tsx';
 
 export function FilterBar({
@@ -9,11 +19,13 @@ export function FilterBar({
   onChange,
   rules,
   config,
+  transactions,
 }: {
   filters: Filters;
   onChange: (f: Filters) => void;
   rules: Rules;
   config: Config;
+  transactions: Transaction[];
 }) {
   const colors = categoryColors(rules);
   const categoryOptions = [...rules.categories.map((c) => c.name), UNCATEGORIZED].map((name) => ({
@@ -24,6 +36,24 @@ export function FilterBar({
   const accountOptions = Object.entries(config.accounts)
     .filter(([, a]) => a.enabled)
     .map(([last4, a]) => ({ value: last4, label: `${a.name} ••${last4}` }));
+
+  // Months from the oldest transaction through this month, grouped by year, newest first.
+  const monthsByYear = useMemo(() => {
+    const today = toIso(new Date());
+    const oldest = transactions.reduce((min, t) => (t.date < min ? t.date : min), today);
+    const byYear = new Map<string, string[]>();
+    for (const ym of monthsBetween(oldest, today).reverse()) {
+      const year = ym.slice(0, 4);
+      byYear.set(year, [...(byYear.get(year) ?? []), ym]);
+    }
+    return [...byYear];
+  }, [transactions]);
+
+  const range = rangeOf(filters);
+  const month = monthOf(range);
+  // Editing either date switches to a custom range, keeping the other end of what was showing.
+  const setDate = (end: 'from' | 'to', value: string) =>
+    onChange({ ...filters, preset: 'custom', custom: { ...range, [end]: value || null } });
 
   const setPreset = (preset: Preset) => {
     // Seed the custom range with whatever was showing, so switching to Custom isn't empty.
@@ -45,29 +75,48 @@ export function FilterBar({
           </option>
         ))}
       </select>
-      {filters.preset === 'custom' && (
-        <>
-          <input
-            type="date"
-            className="control"
-            value={filters.custom.from ?? ''}
-            onChange={(e) =>
-              onChange({ ...filters, custom: { ...filters.custom, from: e.target.value || null } })
-            }
-            aria-label="From"
-          />
-          <span className="muted">→</span>
-          <input
-            type="date"
-            className="control"
-            value={filters.custom.to ?? ''}
-            onChange={(e) =>
-              onChange({ ...filters, custom: { ...filters.custom, to: e.target.value || null } })
-            }
-            aria-label="To"
-          />
-        </>
-      )}
+      <select
+        className="control"
+        value={month ?? ''}
+        onChange={(e) =>
+          e.target.value &&
+          onChange({ ...filters, preset: 'custom', custom: monthRange(e.target.value) })
+        }
+        aria-label="Month"
+      >
+        <option value="" disabled>
+          Month…
+        </option>
+        {monthsByYear.map(([year, months]) => (
+          <optgroup key={year} label={year}>
+            {months.map((ym) => (
+              <option key={ym} value={ym}>
+                {fromIso(`${ym}-01`).toLocaleDateString('en-CA', {
+                  month: 'long',
+                  year: 'numeric',
+                })}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+      <input
+        type="date"
+        className="control"
+        value={range.from ?? ''}
+        max={range.to ?? undefined}
+        onChange={(e) => setDate('from', e.target.value)}
+        aria-label="From"
+      />
+      <span className="muted">→</span>
+      <input
+        type="date"
+        className="control"
+        value={range.to ?? ''}
+        min={range.from ?? undefined}
+        onChange={(e) => setDate('to', e.target.value)}
+        aria-label="To"
+      />
       <MultiSelect
         label="Accounts"
         options={accountOptions}

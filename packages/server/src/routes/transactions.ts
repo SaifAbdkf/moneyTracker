@@ -26,18 +26,36 @@ transactions.get('/', async (req, res) => {
 });
 
 export const MAX_NOTE_LENGTH = 500;
+export const MAX_LINKS = 20;
 
-// PATCH /api/transactions/:id  { categoryOverride?: string | null, note?: string | null }
-// Each field is optional; null (or an empty note) removes it.
+// PATCH /api/transactions/:id
+//   { categoryOverride?: string | null, note?: string | null, linkedTo?: string[] | null }
+// Each field is optional; null (or an empty note / empty list) removes it.
 transactions.patch('/:id', async (req, res) => {
   const body = (req.body ?? {}) as Record<string, unknown>;
   const hasOverride = 'categoryOverride' in body;
   const hasNote = 'note' in body;
   const override = body.categoryOverride;
   const note = typeof body.note === 'string' ? body.note.trim() : body.note;
+  const hasLinks = 'linkedTo' in body;
+  const links = body.linkedTo;
 
-  if (!hasOverride && !hasNote) {
-    res.status(400).json({ error: 'Nothing to update: send categoryOverride and/or note' });
+  if (!hasOverride && !hasNote && !hasLinks) {
+    res
+      .status(400)
+      .json({ error: 'Nothing to update: send categoryOverride, note and/or linkedTo' });
+    return;
+  }
+  if (
+    hasLinks &&
+    links !== null &&
+    !(
+      Array.isArray(links) &&
+      links.length <= MAX_LINKS &&
+      links.every((l) => typeof l === 'string')
+    )
+  ) {
+    res.status(400).json({ error: `linkedTo must be null or up to ${MAX_LINKS} transaction ids` });
     return;
   }
   if (hasOverride && override !== null && typeof override !== 'string') {
@@ -63,6 +81,12 @@ transactions.patch('/:id', async (req, res) => {
     const i = all.findIndex((t) => t.id === req.params.id);
     if (i === -1) return { status: 404, error: 'Transaction not found' };
 
+    const linkIds = Array.isArray(links) ? [...new Set(links as string[])] : [];
+    const known = new Set(all.map((x) => x.id));
+    if (linkIds.some((id) => id === req.params.id || !known.has(id))) {
+      return { status: 400, error: 'linkedTo must reference other existing transactions' };
+    }
+
     let t = all[i]!;
     if (hasOverride) {
       const { categoryOverride: _previous, ...rest } = t;
@@ -71,6 +95,10 @@ transactions.patch('/:id', async (req, res) => {
     if (hasNote) {
       const { note: _previous, ...rest } = t;
       t = typeof note === 'string' && note ? { ...rest, note } : rest;
+    }
+    if (hasLinks) {
+      const { linkedTo: _previous, ...rest } = t;
+      t = linkIds.length ? { ...rest, linkedTo: linkIds } : rest;
     }
     all[i] = t;
     await writeJsonAtomic(FILES.transactions, all);

@@ -108,6 +108,42 @@ describe('API', () => {
     expect(a).not.toHaveProperty('categoryOverride');
   });
 
+  it('links a transaction to others, rejecting unknown ids and self-links', async () => {
+    let res = await api('/api/transactions/b', {
+      method: 'PATCH',
+      body: { linkedTo: ['a', 'a'] },
+    });
+    expect(res.status).toBe(200);
+    expect((await readTx()).find((t) => t.id === 'b')).toMatchObject({ linkedTo: ['a'] });
+
+    for (const linkedTo of [['nope'], ['b'], 'a', [1]]) {
+      res = await api('/api/transactions/b', { method: 'PATCH', body: { linkedTo } });
+      expect(res.status).toBe(400);
+    }
+
+    await api('/api/transactions/b', { method: 'PATCH', body: { linkedTo: [] } });
+    expect((await readTx()).find((t) => t.id === 'b')).not.toHaveProperty('linkedTo');
+  });
+
+  it('stores manual balance items and validates them', async () => {
+    expect(await json(api('/api/balances'))).toEqual({ accounts: {}, items: [] });
+    const items = [{ id: '1', kind: 'owedToMe', name: ' Aziz ', cents: 20000 }];
+    let res = await api('/api/balances/items', { method: 'PUT', body: items });
+    expect(res.status).toBe(200);
+    expect(await json(api('/api/balances'))).toMatchObject({
+      items: [{ id: '1', kind: 'owedToMe', name: 'Aziz', cents: 20000 }],
+    });
+    for (const bad of [
+      {},
+      [{ ...items[0], kind: 'x' }],
+      [{ ...items[0], cents: -1 }],
+      [items[0], items[0]],
+    ]) {
+      res = await api('/api/balances/items', { method: 'PUT', body: bad });
+      expect(res.status).toBe(400);
+    }
+  });
+
   it('previews keywords', async () => {
     const res = await api('/api/rules/preview', { method: 'POST', body: { keyword: 'xyz' } });
     expect((await json<{ count: number }>(res)).count).toBe(1);

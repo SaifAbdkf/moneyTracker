@@ -20,6 +20,8 @@ const moneyRound = new Intl.NumberFormat('en-CA', {
 });
 export const formatMoney = (cents: number) => money.format(cents / 100);
 export const formatMoneyRound = (cents: number) => moneyRound.format(cents / 100);
+export const formatCurrency = (cents: number, currency: string) =>
+  new Intl.NumberFormat('en-CA', { style: 'currency', currency }).format(cents / 100);
 
 /** Round axis ticks (1/2/2.5/5 × 10^k dollars) covering 0…maxCents. */
 export function niceTicks(maxCents: number, count = 4): number[] {

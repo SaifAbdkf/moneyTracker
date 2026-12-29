@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Transaction } from '@moneytracker/shared';
 import { api } from './api.ts';
 import { FilterBar } from './components/FilterBar.tsx';
+import { LinkDialog } from './components/LinkDialog.tsx';
 import { RuleDialog } from './components/RuleDialog.tsx';
 import { SyncButton } from './components/SyncButton.tsx';
 import { withKeyword } from './lib/preview.ts';
@@ -36,6 +37,7 @@ export function App() {
   const [filters, setFilters] = useState<Filters>(loadFilters);
   const [actionError, setActionError] = useState<string | null>(null);
   const [ruleFrom, setRuleFrom] = useState<Transaction | null>(null);
+  const [linkFrom, setLinkFrom] = useState<Transaction | null>(null);
   const route = useHashRoute();
 
   useEffect(() => {
@@ -46,15 +48,17 @@ export function App() {
     }
   }, [filters]);
 
-  /** Optimistic single-field update (category override or note); rolls back on failure. */
+  /** Optimistic single-field update (override, note or links); rolls back on failure. */
   const patch = async (
-    t: Transaction,
-    field: 'categoryOverride' | 'note',
-    value: string | null,
+    row: Transaction,
+    field: 'categoryOverride' | 'note' | 'linkedTo',
+    value: string | string[] | null,
     label: string,
   ) => {
-    const { [field]: _old, ...rest } = t;
-    replaceTransaction(value === null ? rest : { ...rest, [field]: value });
+    // Rows from the dashboard carry payback-adjusted amounts; always patch the stored one.
+    const t = data?.transactions.find((x) => x.id === row.id) ?? row;
+    const { [field]: _old, ...rest } = t; // all three fields are optional
+    replaceTransaction(value === null ? rest : ({ ...rest, [field]: value } as Transaction));
     try {
       replaceTransaction(await api.patchTransaction(t.id, { [field]: value }));
       setActionError(null);
@@ -66,6 +70,8 @@ export function App() {
   const onOverride = (t: Transaction, category: string | null) =>
     patch(t, 'categoryOverride', category, 'category');
   const onNote = (t: Transaction, note: string | null) => patch(t, 'note', note, 'note');
+  const onLinks = (t: Transaction, linkedTo: string[] | null) =>
+    patch(t, 'linkedTo', linkedTo, 'links');
 
   const addRule = async (category: string, keyword: string) => {
     if (!data) return;
@@ -85,6 +91,7 @@ export function App() {
             onChange={setFilters}
             rules={data.rules}
             config={data.config}
+            transactions={data.transactions}
           />
         )}
         <span className="spacer" />
@@ -110,6 +117,11 @@ export function App() {
           onOverride={onOverride}
           onNote={onNote}
           onCreateRule={setRuleFrom}
+          onLink={setLinkFrom}
+          onSaveBalanceItems={async (items) => {
+            await api.saveBalanceItems(items);
+            await reload();
+          }}
         />
       )}
       {data && route === 'settings' && <Settings data={data} onSaved={reload} />}
@@ -120,6 +132,15 @@ export function App() {
           transactions={data.transactions}
           onSave={addRule}
           onClose={() => setRuleFrom(null)}
+        />
+      )}
+      {data && linkFrom && (
+        <LinkDialog
+          payback={linkFrom}
+          transactions={data.transactions}
+          config={data.config}
+          onSave={(linkedTo) => onLinks(linkFrom, linkedTo)}
+          onClose={() => setLinkFrom(null)}
         />
       )}
     </div>

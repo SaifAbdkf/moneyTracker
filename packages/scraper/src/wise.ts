@@ -1,0 +1,98 @@
+import type { RawTransaction } from '@moneytracker/shared';
+
+/** Minimal RFC 4180 parser: quoted fields, escaped quotes (""), commas/newlines inside quotes. */
+export function parseCsv(text: string): Record<string, string>[] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') {
+      row.push(field);
+      field = '';
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field);
+      if (row.some((f) => f !== '')) rows.push(row);
+      row = [];
+      field = '';
+    } else field += c;
+  }
+  row.push(field);
+  if (row.some((f) => f !== '')) rows.push(row);
+
+  const [header, ...body] = rows;
+  if (!header) return [];
+  const names = header.map((h) => h.replace(/^\uFEFF/, '').trim());
+  return body.map((r) => Object.fromEntries(names.map((n, i) => [n, r[i] ?? ''])));
+}
+
+export type WiseRow = Omit<RawTransaction, 'original'> & {
+  id: string;
+  currency: string;
+  originalCents: number;
+  wiseRateToCad?: number; // Wise's own rate, when the row was a conversion to CAD
+};
+
+const toCents = (s: string) => Math.round(Number(s) * 100);
+
+/** "26-12-2026" → "2026-12-26" */
+function isoDate(ddmmyyyy: string): string {
+  const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(ddmmyyyy.trim());
+  if (!m) throw new Error(`Unexpected Wise date "${ddmmyyyy}"`);
+  return `${m[3]}-${m[2]}-${m[1]}`;
+}
+
+/** Converts Wise statement rows (one balance currency) to our raw format, before CAD conversion. */
+export function wiseRows(records: Record<string, string>[], accountId: string): WiseRow[] {
+  return records.map((r) => {
+    const wiseId = r['TransferWise ID']?.trim();
+    if (!wiseId) throw new Error('Row without a "TransferWise ID" — is this a Wise statement CSV?');
+    const amount = r['Amount'] ?? '';
+    if (!/^-?\d+(\.\d+)?$/.test(amount.trim()))
+      throw new Error(`Bad amount "${amount}" (${wiseId})`);
+
+    const merchant = r['Merchant']?.trim();
+    const reference = r['Payment Reference']?.trim();
+    const description = merchant || r['Description']!.replace(/ with reference.*$/s, '').trim();
+    const extra = merchant ? r['Description']!.trim() : reference;
+    const rate = Number(r['Exchange Rate']);
+
+    return {
+      id: `wise:${wiseId}`,
+      accountId,
+      date: isoDate(r['Date']!),
+      description,
+      ...(extra && extra !== description ? { descriptionExtra: extra } : {}),
+      amountCents: 0, // filled in by the CAD conversion
+      currency: r['Currency']!.trim(),
+      originalCents: toCents(amount),
+      ...(r['Exchange To'] === 'CAD' && rate > 0 ? { wiseRateToCad: rate } : {}),
+      source: 'csv' as const,
+    };
+  });
+}
+
+/** The statement's closing balance: "Running Balance" of the most recent row. */
+export function latestBalance(
+  records: Record<string, string>[],
+): { cents: number; currency: string; at: string } | null {
+  // "26-12-2026 18:43:43.981" → "2026-12-26T18:43:43.981" (sortable, Wise's local time)
+  const stamp = (r: Record<string, string>) => {
+    const [date = '', time = ''] = (r['Date Time'] || r['Date'] || '').trim().split(' ');
+    return `${isoDate(date)}T${time || '00:00:00'}`;
+  };
+  let latest: Record<string, string> | undefined;
+  for (const r of records) if (!latest || stamp(r) > stamp(latest)) latest = r;
+  const balance = latest?.['Running Balance']?.trim();
+  if (!latest || !balance || Number.isNaN(Number(balance))) return null;
+  return { cents: toCents(balance), currency: latest['Currency']!.trim(), at: stamp(latest) };
+}

@@ -1,4 +1,5 @@
 import express, { type ErrorRequestHandler } from 'express';
+import { balances } from './routes/balances.ts';
 import { config } from './routes/config.ts';
 import { rules } from './routes/rules.ts';
 import { scrape, status } from './routes/scrape.ts';
@@ -11,6 +12,7 @@ export function createApp() {
   app.use('/api/transactions', transactions);
   app.use('/api/rules', rules);
   app.use('/api/config', config);
+  app.use('/api/balances', balances);
   app.use('/api/status', status);
   app.use('/api/scrape', scrape);
 

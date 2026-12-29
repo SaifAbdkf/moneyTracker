@@ -9,7 +9,8 @@
         "paiement - merci",
         "online banking transfer",
         "virement en ligne",
-        "/payment.*visa/"
+        "/payment.*visa/",
+        "virement par banque en direct"
       ]
     },
     {
@@ -22,8 +23,17 @@
         "direct deposit",
         "dépôt direct",
         "interest paid",
-        "intérêts payés"
+        "intérêts payés",
+        "dépôt auto - virements par courriel",
+        "TECHNOLOGIES CLICCASH",
+        "received"
       ]
+    },
+    {
+      "name": "pay back",
+      "color": "#6f8fa6",
+      "excludeFromSpending": true,
+      "match": []
     },
     {
       "name": "Groceries",
@@ -40,7 +50,10 @@
         "walmart",
         "loblaws",
         "avril",
-        "marché"
+        "marché",
+        "fruiterie plate",
+        "fruits",
+        "depanneur"
       ]
     },
     {
@@ -59,18 +72,17 @@
         "skipthedishes",
         "restaurant",
         "café",
-        "cafe"
+        "cafe",
+        "couche-tard",
+        "a & w",
+        "shawarmania"
       ]
     },
     {
       "name": "going out",
       "color": "#d55181",
       "excludeFromSpending": false,
-      "match": [
-        "/\\bsaq\\b/",
-        "il bazzali",
-        "la louche"
-      ]
+      "match": ["/\\bsaq\\b/", "il bazzali", "la louche", "bar pamplemouss", "saq", "bar"]
     },
     {
       "name": "Transport",
@@ -88,12 +100,11 @@
         "/\\bshell\\b/",
         "esso",
         "ultramar",
-        "couche-tard",
         "chrono-recharge opus"
       ]
     },
     {
-      "name": "Utilities",
+      "name": "rent & Utilities",
       "color": "#c98500",
       "excludeFromSpending": false,
       "match": [
@@ -108,7 +119,9 @@
         "koodo",
         "fido",
         "rogers",
-        "virgin plus"
+        "virgin plus",
+        "davoli",
+        "frais mensuels"
       ]
     },
     {
@@ -122,7 +135,8 @@
         "familiprix",
         "proxim",
         "clinique",
-        "dentist"
+        "dentist",
+        "phamarcie"
       ]
     },
     {
@@ -137,7 +151,12 @@
         "ikea",
         "best buy",
         "simons",
-        "winners"
+        "winners",
+        "sqdc77023 mtl m",
+        "etsy.com*leilaandbloomjew",
+        "sqdc",
+        "furniture",
+        "sp eco depot"
       ]
     },
     {
@@ -155,20 +174,29 @@
         "anthropic",
         "github",
         "link.com* relay hobby",
-        "sp tldr news"
+        "sp tldr news",
+        "railway",
+        "artify",
+        "amazon.ca prime member"
       ]
     },
     {
-      "name": "Fees",
-      "color": "#898781",
+      "name": "travel",
+      "color": "#e53883",
       "excludeFromSpending": false,
-      "match": [
-        "monthly fee",
-        "frais mensuels",
-        "service charge",
-        "/\\bnsf\\b/",
-        "interest charge"
-      ]
+      "match": ["airbnb * hmx92d3bsh", "tap air", "eurostar"]
+    },
+    {
+      "name": "debt",
+      "color": "#ff0000",
+      "excludeFromSpending": false,
+      "match": ["vers prt brc"]
+    },
+    {
+      "name": "sport",
+      "color": "#bfe01a",
+      "excludeFromSpending": false,
+      "match": []
     }
   ]
 }

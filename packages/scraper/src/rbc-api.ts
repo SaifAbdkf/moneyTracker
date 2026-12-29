@@ -7,6 +7,8 @@ export type RbcAccount = {
   last4: string;
   type: AccountType;
   token: string; // encryptedAccountNumber, changes every session
+  balanceCents: number | null; // currentBalance; for credit cards, the amount owed
+  currency: string;
 };
 
 /** Subset of RBC's transaction row that we rely on. */
@@ -28,7 +30,14 @@ type SearchResponse = {
   errorDescription: string | null;
 };
 
-type SummaryAccount = { accountId: string; accountNumber: string; encryptedAccountNumber: string };
+type SummaryAccount = {
+  accountId: string;
+  accountNumber: string;
+  encryptedAccountNumber: string;
+  currentBalance?: number | null;
+  balanceNotAvailable?: boolean;
+  accountCurrency?: { currencyCode?: string } | null;
+};
 type SummaryResponse = {
   depositAccounts?: { accounts: SummaryAccount[] };
   creditCards?: { accounts: SummaryAccount[] };
@@ -100,6 +109,11 @@ export class RbcApi {
         last4: a.accountNumber.replace(/\D/g, '').slice(-4),
         type,
         token: a.encryptedAccountNumber,
+        balanceCents:
+          typeof a.currentBalance === 'number' && !a.balanceNotAvailable
+            ? Math.round(a.currentBalance * 100)
+            : null,
+        currency: a.accountCurrency?.currencyCode ?? 'CAD',
       }));
     const all = [
       ...map(summary.depositAccounts?.accounts, 'debit'),

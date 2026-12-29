@@ -88,6 +88,7 @@ async function main() {
 
     const incoming: (RawTransaction & { id: string })[] = [];
     const fetched: Record<string, { from: string; rows: number; skipped: number }> = {};
+    const balances: NonNullable<State['balances']> = {};
 
     try {
       await login(page);
@@ -96,7 +97,7 @@ async function main() {
       if (syncConfig(config, accounts)) await writeJsonAtomic(FILES.config, config);
 
       for (const [last4, acct] of Object.entries(config.accounts)) {
-        if (!acct.enabled) continue;
+        if (!acct.enabled || acct.source === 'manual') continue;
         const rbc = accounts.find((a) => a.rbcAccountId === acct.rbcAccountId);
         if (!rbc) {
           console.warn(`⚠ ${acct.name} (${acct.rbcAccountId}) not found on RBC — skipping`);
@@ -104,6 +105,9 @@ async function main() {
         }
         if (rbc.last4 !== last4) {
           console.warn(`⚠ ${acct.rbcAccountId} is ••${rbc.last4} on RBC but ••${last4} in config`);
+        }
+        if (rbc.balanceCents !== null && rbc.currency === 'CAD') {
+          balances[last4] = { cents: rbc.balanceCents, asOf: new Date().toISOString() };
         }
         const from = startDate(last4, state, today, fromOverride);
         console.log(`→ ${acct.name}: fetching ${from} → ${today}…`);
@@ -135,6 +139,7 @@ async function main() {
     }
     for (const last4 of Object.keys(fetched)) state.accounts[last4] = { lastRunAt: now };
     state.lastSuccessfulSync = now;
+    state.balances = { ...state.balances, ...balances };
     await writeJsonAtomic(FILES.state, state);
 
     console.log('\n✓ Sync complete');

@@ -1,6 +1,7 @@
-import type { Config, Rules, Transaction } from '@moneytracker/shared';
+import type { AccountBalance, BalanceItem, Config, Rules, Transaction } from '@moneytracker/shared';
 
 export type Status = { lastSuccessfulSync: string | null; scraping: boolean };
+export type Balances = { accounts: Record<string, AccountBalance>; items: BalanceItem[] };
 
 async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const res = await fetch(path, {
@@ -20,7 +21,7 @@ export const api = {
   transactions: () => request<Transaction[]>('/api/transactions'),
   patchTransaction: (
     id: string,
-    patch: { categoryOverride?: string | null; note?: string | null },
+    patch: { categoryOverride?: string | null; note?: string | null; linkedTo?: string[] | null },
   ) =>
     request<Transaction>(`/api/transactions/${encodeURIComponent(id)}`, {
       method: 'PATCH',
@@ -29,6 +30,9 @@ export const api = {
   rules: () => request<Rules>('/api/rules'),
   config: () => request<Config>('/api/config'),
   status: () => request<Status>('/api/status'),
+  balances: () => request<Balances>('/api/balances'),
+  saveBalanceItems: (items: BalanceItem[]) =>
+    request<BalanceItem[]>('/api/balances/items', { method: 'PUT', body: items }),
   saveRules: (rules: Rules, renames: Record<string, string> = {}) =>
     request<{ changed: number; renamedOverrides: number; clearedOverrides: number }>('/api/rules', {
       method: 'PUT',

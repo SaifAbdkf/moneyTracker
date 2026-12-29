@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Config, Rules, Transaction } from '@moneytracker/shared';
-import { api, type Status } from './api.ts';
+import { api, type Balances, type Status } from './api.ts';
 
 export type Data = {
   transactions: Transaction[];
   rules: Rules;
   config: Config;
   status: Status;
+  balances: Balances;
 };
 
 export function useData() {
@@ -15,13 +16,14 @@ export function useData() {
 
   const reload = useCallback(async () => {
     try {
-      const [transactions, rules, config, status] = await Promise.all([
+      const [transactions, rules, config, status, balances] = await Promise.all([
         api.transactions(),
         api.rules(),
         api.config(),
         api.status(),
+        api.balances(),
       ]);
-      setData({ transactions, rules, config, status });
+      setData({ transactions, rules, config, status, balances });
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

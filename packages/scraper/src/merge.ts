@@ -22,6 +22,7 @@ export function mergeTransactions(
       description: row.description,
       ...(row.descriptionExtra ? { descriptionExtra: row.descriptionExtra } : {}),
       amountCents: row.amountCents,
+      ...(row.original ? { original: row.original } : {}),
       category: categorize(row),
       source: row.source,
       scrapedAt: now,
