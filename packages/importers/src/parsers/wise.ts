@@ -1,39 +1,7 @@
 import type { RawTransaction } from '@moneytracker/shared';
-
-/** Minimal RFC 4180 parser: quoted fields, escaped quotes (""), commas/newlines inside quotes. */
-export function parseCsv(text: string): Record<string, string>[] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = '';
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i]!;
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') {
-        field += '"';
-        i++;
-      } else if (c === '"') quoted = false;
-      else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ',') {
-      row.push(field);
-      field = '';
-    } else if (c === '\n' || c === '\r') {
-      if (c === '\r' && text[i + 1] === '\n') i++;
-      row.push(field);
-      if (row.some((f) => f !== '')) rows.push(row);
-      row = [];
-      field = '';
-    } else field += c;
-  }
-  row.push(field);
-  if (row.some((f) => f !== '')) rows.push(row);
-
-  const [header, ...body] = rows;
-  if (!header) return [];
-  const names = header.map((h) => h.replace(/^\uFEFF/, '').trim());
-  return body.map((r) => Object.fromEntries(names.map((n, i) => [n, r[i] ?? ''])));
-}
+import { parseCsv } from '../csv.ts';
+import { cadRates } from '../fx.ts';
+import type { Parser } from '../types.ts';
 
 export type WiseRow = Omit<RawTransaction, 'original'> & {
   id: string;
@@ -96,3 +64,49 @@ export function latestBalance(
   if (!latest || !balance || Number.isNaN(Number(balance))) return null;
   return { cents: toCents(balance), currency: latest['Currency']!.trim(), at: stamp(latest) };
 }
+
+/**
+ * Wise statement CSV for one balance currency. Amounts are converted to CAD with Wise's own
+ * rate when the row was a conversion to CAD, else the Bank of Canada daily rate; the original
+ * amount, currency and rate are kept on each row.
+ */
+export const wiseCsv: Parser = {
+  id: 'wise-csv',
+  label: 'Wise – CSV statement',
+  accept: '.csv',
+  needsAccount: true,
+  async parse(data, { accountId = '' }) {
+    const records = parseCsv(new TextDecoder().decode(data));
+    const rows = wiseRows(records, accountId);
+    if (!rows.length) throw new Error('No transactions in that file');
+    const currencies = new Set(rows.map((r) => r.currency));
+    if (currencies.size > 1) throw new Error(`Mixed currencies: ${[...currencies].join(', ')}`);
+
+    const dates = rows.map((r) => r.date).sort();
+    const rateOn = await cadRates([...currencies][0]!, dates[0]!, dates.at(-1)!);
+    const converted = rows.map(({ currency, originalCents, wiseRateToCad, ...row }) => {
+      const rate = wiseRateToCad ?? rateOn(row.date);
+      return {
+        ...row,
+        amountCents: Math.round(originalCents * rate),
+        ...(currency === 'CAD' ? {} : { original: { amountCents: originalCents, currency, rate } }),
+      };
+    });
+
+    const closing = latestBalance(records);
+    const rate = closing ? rateOn(closing.at.slice(0, 10)) : 1;
+    return {
+      rows: converted,
+      period: { from: dates[0]!, to: dates.at(-1)! },
+      ...(closing && {
+        closingBalance: {
+          cents: Math.round(closing.cents * rate),
+          ...(closing.currency === 'CAD'
+            ? {}
+            : { original: { amountCents: closing.cents, currency: closing.currency, rate } }),
+          asOf: closing.at,
+        },
+      }),
+    };
+  },
+};

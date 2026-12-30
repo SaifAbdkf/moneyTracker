@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsv, wiseRows } from '../src/wise.ts';
+import { parseCsv } from '../src/csv.ts';
+import { wiseRows } from '../src/parsers/wise.ts';
 
 const CSV = `\uFEFF"TransferWise ID",Date,Amount,Currency,Description,"Payment Reference","Exchange To","Exchange Rate",Merchant
 TRANSFER-1,26-12-2026,70.00,EUR,"Received money from M X with reference part airbnb, 4","part airbnb, 4",,,

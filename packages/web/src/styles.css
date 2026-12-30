@@ -1014,3 +1014,75 @@ tr:hover .row-action,
   margin: -4px 0 10px;
   font-size: 12px;
 }
+
+/* ── Import ──────────────────────────────────────────── */
+.drop-zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 110px;
+  margin: 4px 0 12px;
+  border: 1.5px dashed var(--baseline);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-align: center;
+}
+.drop-zone:hover,
+.drop-zone.dragging {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+.drop-zone.disabled {
+  cursor: default;
+  color: var(--text-muted);
+  border-color: var(--gridline);
+  background: none;
+}
+.drop-zone .link {
+  color: var(--accent);
+}
+.import-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 40vh;
+  overflow: auto;
+}
+.import-item {
+  padding: 8px 10px;
+  background: var(--surface-2);
+  border-radius: 6px;
+  font-size: 13px;
+}
+.import-item.error {
+  border: 1px solid var(--critical);
+}
+.import-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.import-name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.import-meta {
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+/* Not the real data: e.g. `npm run dev:sandbox`. */
+.sandbox-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--warning);
+  color: #1a1a19;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}

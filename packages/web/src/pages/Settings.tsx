@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { effectiveCategory, validateRules, type Config, type Rules } from '@moneytracker/shared';
+import {
+  effectiveCategory,
+  scrapingEnabled,
+  validateRules,
+  type Config,
+  type Rules,
+} from '@moneytracker/shared';
 import { api } from '../api.ts';
 import { BudgetPie } from '../components/BudgetPie.tsx';
 import { CategoryEditor, type DraftCategory } from '../components/CategoryEditor.tsx';
@@ -159,6 +165,7 @@ export function Settings({ data, onSaved }: { data: Data; onSaved: () => Promise
         </div>
       </section>
 
+      <DataSources config={data.config} onSaved={onSaved} />
       <AccountsEditor config={data.config} onSaved={onSaved} />
 
       <BudgetPie rules={draftRules} monthlyIncome={monthlyIncome} />
@@ -206,7 +213,7 @@ export function Settings({ data, onSaved }: { data: Data; onSaved: () => Promise
 function AccountsEditor({ config, onSaved }: { config: Config; onSaved: () => Promise<void> }) {
   const [draft, setDraft] = useState(config);
   const [status, setStatus] = useState<string | null>(null);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(config);
+  const dirty = JSON.stringify(draft.accounts) !== JSON.stringify(config.accounts);
 
   const set = (last4: string, patch: Partial<Config['accounts'][string]>) =>
     setDraft((d) => ({
@@ -215,7 +222,8 @@ function AccountsEditor({ config, onSaved }: { config: Config; onSaved: () => Pr
 
   const save = async () => {
     try {
-      await api.saveConfig(draft);
+      // Only accounts are edited here; keep other settings as last saved.
+      await api.saveConfig({ ...config, accounts: draft.accounts });
       await onSaved();
       setStatus('Saved');
     } catch (err) {
@@ -263,6 +271,48 @@ function AccountsEditor({ config, onSaved }: { config: Config; onSaved: () => Pr
           <button className="btn primary" onClick={save} disabled={!dirty}>
             Save accounts
           </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function DataSources({ config, onSaved }: { config: Config; onSaved: () => Promise<void> }) {
+  const [error, setError] = useState<string | null>(null);
+  const enabled = scrapingEnabled(config);
+
+  const toggle = async (scraping: boolean) => {
+    try {
+      await api.saveConfig({ ...config, scrapingEnabled: scraping });
+      await onSaved();
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  return (
+    <section>
+      <div className="settings-head">
+        <div>
+          <h1>Data sources</h1>
+          <p className="muted">
+            Statements can always be imported with <strong>⇪ Import</strong>. Scraping signs in to
+            RBC with the login in <code>.env</code> and pulls new transactions on{' '}
+            <strong>Sync now</strong>.
+          </p>
+        </div>
+      </div>
+      <div className="panel accounts">
+        <div className="account-row">
+          <label className="toggle">
+            <input type="checkbox" checked={enabled} onChange={(e) => toggle(e.target.checked)} />
+            Scrape RBC (Sync now)
+          </label>
+          <span className="muted">
+            {enabled ? 'On' : 'Off — statements only; Sync now is hidden'}
+          </span>
+          {error && <span className="warn-label">{error}</span>}
         </div>
       </div>
     </section>

@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { Router } from 'express';
-import { ROOT, isLockHeld, loadState } from '@moneytracker/shared/store';
+import { scrapingEnabled } from '@moneytracker/shared';
+import { ROOT, isLockHeld, loadConfig, loadState } from '@moneytracker/shared/store';
 
 type Run = { startedAt: string; lines: string[]; exitCode: number | null };
 
@@ -47,11 +48,17 @@ status.get('/', async (_req, res) => {
   res.json({
     lastSuccessfulSync: state.lastSuccessfulSync ?? null,
     scraping: runner.running || (await isLockHeld()),
+    // Set when MONEYTRACKER_ROOT points somewhere else (sandbox, tests): the UI shows a badge.
+    dataRoot: process.env.MONEYTRACKER_ROOT ? ROOT : null,
   });
 });
 
-// POST /api/scrape — 409 if a scrape is already running (from here or the CLI)
+// POST /api/scrape — 403 if scraping is turned off; 409 if one is already running (here or CLI)
 scrape.post('/', async (_req, res) => {
+  if (!scrapingEnabled(await loadConfig())) {
+    res.status(403).json({ error: 'Scraping is turned off in Settings' });
+    return;
+  }
   const locked = await isLockHeld();
   // Re-check after the await: another request may have started a run meanwhile.
   if (runner.running || locked) {

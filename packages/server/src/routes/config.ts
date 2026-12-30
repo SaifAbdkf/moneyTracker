@@ -9,6 +9,9 @@ function validateConfig(body: unknown): string[] {
   const accounts = (body as Config | undefined)?.accounts;
   if (!accounts || typeof accounts !== 'object') return ['Body must be { accounts: {...} }'];
   const errors: string[] = [];
+  const scraping = (body as Config).scrapingEnabled;
+  if (scraping !== undefined && typeof scraping !== 'boolean')
+    errors.push('scrapingEnabled must be true or false');
   for (const [last4, a] of Object.entries(accounts)) {
     if (!/^\d{4}$/.test(last4)) errors.push(`Account key "${last4}" must be the last 4 digits`);
     if (typeof a?.name !== 'string' || !a.name.trim()) errors.push(`Account ${last4} needs a name`);

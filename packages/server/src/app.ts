@@ -1,12 +1,15 @@
 import express, { type ErrorRequestHandler } from 'express';
 import { balances } from './routes/balances.ts';
 import { config } from './routes/config.ts';
+import { importer } from './routes/import.ts';
 import { rules } from './routes/rules.ts';
 import { scrape, status } from './routes/scrape.ts';
 import { transactions } from './routes/transactions.ts';
 
 export function createApp() {
   const app = express();
+  // Before the global body parser: it takes its own, larger limit for statement files.
+  app.use('/api/import', importer);
   app.use(express.json({ limit: '1mb' }));
 
   app.use('/api/transactions', transactions);

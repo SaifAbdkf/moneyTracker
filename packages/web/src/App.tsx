@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { Transaction } from '@moneytracker/shared';
+import { scrapingEnabled, type Transaction } from '@moneytracker/shared';
 import { api } from './api.ts';
 import { FilterBar } from './components/FilterBar.tsx';
+import { ImportDialog } from './components/ImportDialog.tsx';
 import { LinkDialog } from './components/LinkDialog.tsx';
 import { RuleDialog } from './components/RuleDialog.tsx';
 import { SyncButton } from './components/SyncButton.tsx';
@@ -38,6 +39,7 @@ export function App() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [ruleFrom, setRuleFrom] = useState<Transaction | null>(null);
   const [linkFrom, setLinkFrom] = useState<Transaction | null>(null);
+  const [importing, setImporting] = useState(false);
   const route = useHashRoute();
 
   useEffect(() => {
@@ -85,6 +87,11 @@ export function App() {
         <a href="#/" className="brand" style={{ color: 'inherit', textDecoration: 'none' }}>
           moneyTracker
         </a>
+        {data?.status.dataRoot && (
+          <span className="sandbox-badge" title={`Data folder: ${data.status.dataRoot}`}>
+            {data.status.dataRoot.split('/').at(-1)?.toUpperCase()}
+          </span>
+        )}
         {data && route === 'dashboard' && (
           <FilterBar
             filters={filters}
@@ -95,7 +102,14 @@ export function App() {
           />
         )}
         <span className="spacer" />
-        {data && <SyncButton status={data.status} onDone={reload} />}
+        {data && (
+          <button className="btn ghost" onClick={() => setImporting(true)}>
+            ⇪ Import
+          </button>
+        )}
+        {data && scrapingEnabled(data.config) && (
+          <SyncButton status={data.status} onDone={reload} />
+        )}
         <a className="btn ghost" href={route === 'settings' ? '#/' : '#/settings'}>
           {route === 'settings' ? '← Dashboard' : '⚙ Settings'}
         </a>
@@ -132,6 +146,13 @@ export function App() {
           transactions={data.transactions}
           onSave={addRule}
           onClose={() => setRuleFrom(null)}
+        />
+      )}
+      {data && importing && (
+        <ImportDialog
+          config={data.config}
+          onImported={reload}
+          onClose={() => setImporting(false)}
         />
       )}
       {data && linkFrom && (

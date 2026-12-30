@@ -7,8 +7,7 @@
     "explore": "tsx src/explore.ts",
     "typecheck": "tsc -p .",
     "scrape": "tsx src/scrape.ts",
-    "recategorize": "tsx src/recategorize.ts",
-    "import:wise": "tsx src/import-wise.ts"
+    "recategorize": "tsx src/recategorize.ts"
   },
   "devDependencies": {
     "tsx": "^4.23.16"

@@ -12,7 +12,7 @@ export type RawTransaction = {
   source: TransactionSource;
 };
 
-export type TransactionSource = 'json' | 'html' | 'csv';
+export type TransactionSource = 'json' | 'html' | 'csv' | 'pdf';
 
 /** The amount in the account's own currency; `amountCents` holds the CAD equivalent. */
 export type OriginalAmount = {
@@ -67,7 +67,10 @@ export type AccountConfig = {
 
 export type Config = {
   accounts: Record<string, AccountConfig>; // keyed by last 4 digits
+  scrapingEnabled?: boolean; // RBC "Sync now" scraping; default on. Off = statements only
 };
+
+export const scrapingEnabled = (config: Config) => config.scrapingEnabled !== false;
 
 /** An account's balance at a point in time, in CAD. Credit cards store the amount owed (positive). */
 export type AccountBalance = {

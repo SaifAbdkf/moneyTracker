@@ -8,3 +8,5 @@ dist/
 !.env.example
 data/
 .browser-profile/
+sandbox/
+snapshots/

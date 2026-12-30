@@ -13,9 +13,12 @@
     "explore": "npm run explore -w @moneytracker/scraper",
     "scrape": "npm run scrape -w @moneytracker/scraper --",
     "recategorize": "npm run recategorize -w @moneytracker/scraper",
-    "import:wise": "npm run import:wise -w @moneytracker/scraper --",
+    "import": "npm run import -w @moneytracker/importers --",
+    "import:wise": "npm run import -w @moneytracker/importers -- --parser wise-csv --account 7911",
     "server": "npm run dev -w @moneytracker/server",
-    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm run dev -w @moneytracker/server\" \"npm run dev -w @moneytracker/web\""
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm run dev -w @moneytracker/server\" \"npm run dev -w @moneytracker/web\"",
+    "dev:sandbox": "MONEYTRACKER_ROOT=\"$PWD/sandbox\" PORT=3002 WEB_PORT=5174 concurrently -k -n api,web -c yellow,magenta \"npm run dev -w @moneytracker/server\" \"npm run dev -w @moneytracker/web -- --bypass-lock\"",
+    "import:sandbox": "MONEYTRACKER_ROOT=\"$PWD/sandbox\" npm run import -w @moneytracker/importers --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

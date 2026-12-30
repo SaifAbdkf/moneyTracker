@@ -1,4 +1,4 @@
-import type { RawTransaction, Transaction } from '@moneytracker/shared';
+import type { RawTransaction, Transaction } from './types.ts';
 
 /**
  * Inserts rows whose id isn't stored yet; existing transactions (and their overrides) are untouched.

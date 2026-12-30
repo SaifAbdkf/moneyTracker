@@ -197,10 +197,55 @@ describe('API', () => {
     expect(await (await api('/api/config')).json()).toEqual(good);
   });
 
+  it('refuses to scrape when scraping is turned off', async () => {
+    const current = await json<Record<string, unknown>>(api('/api/config'));
+    await api('/api/config', { method: 'PUT', body: { ...current, scrapingEnabled: false } });
+    const res = await api('/api/scrape', { method: 'POST' });
+    expect(res.status).toBe(403);
+    await api('/api/config', { method: 'PUT', body: current });
+  });
+
+  it('lists parsers and imports a statement, previewing first and skipping re-imports', async () => {
+    const parsers = await json<{ id: string }[]>(api('/api/import/parsers'));
+    expect(parsers.map((p) => p.id)).toEqual(['rbc-pdf', 'boursobank-pdf', 'wise-csv']);
+
+    const csv = [
+      '"TransferWise ID",Date,Amount,Currency,Description,"Payment Reference","Exchange To","Exchange Rate",Merchant',
+      'CARD-1,05-12-2026,-12.50,CAD,"Card transaction of 12.50 CAD issued by Metro","",,,"METRO"',
+    ].join('\n');
+    const body = { parser: 'wise-csv', account: '8315', data: Buffer.from(csv).toString('base64') };
+    const before = (await readTx()).length;
+
+    const preview = await json<{ added: number }>(
+      api('/api/import', { method: 'POST', body: { ...body, dryRun: true } }),
+    );
+    expect(preview.added).toBe(1);
+    expect(await readTx()).toHaveLength(before); // dry run writes nothing
+
+    const done = await json<{ added: number }>(api('/api/import', { method: 'POST', body }));
+    expect(done.added).toBe(1);
+    const imported = (await readTx()).find((t) => t.id === 'wise:CARD-1');
+    expect(imported).toMatchObject({ amountCents: -1250, category: 'Groceries' });
+
+    const again = await json<{ added: number; alreadyImported: number }>(
+      api('/api/import', { method: 'POST', body }),
+    );
+    expect(again).toMatchObject({ added: 0, alreadyImported: 1 });
+  });
+
+  it('rejects unreadable statements with a 400', async () => {
+    const res = await api('/api/import', {
+      method: 'POST',
+      body: { parser: 'rbc-pdf', data: Buffer.from('not a pdf').toString('base64') },
+    });
+    expect(res.status).toBe(400);
+  });
+
   it('reports status', async () => {
     expect(await (await api('/api/status')).json()).toEqual({
       lastSuccessfulSync: null,
       scraping: false,
+      dataRoot: root,
     });
   });
 });

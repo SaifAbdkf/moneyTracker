@@ -4,6 +4,8 @@
 import path from 'node:path';
 import {
   createCategorizer,
+  mergeTransactions,
+  scrapingEnabled,
   type Config,
   type RawTransaction,
   type State,
@@ -12,7 +14,6 @@ import { assignIds } from '@moneytracker/shared/id';
 import type { BrowserContext } from 'playwright';
 import { snapshot } from './debug.ts';
 import { launchBrowser, login } from './login.ts';
-import { mergeTransactions } from './merge.ts';
 import { normalizeRow } from './normalize.ts';
 import { DEBUG_DIR } from './paths.ts';
 import { RbcApi, type RbcAccount } from './rbc-api.ts';
@@ -73,6 +74,9 @@ function syncConfig(config: Config, accounts: RbcAccount[]): boolean {
 
 async function main() {
   const fromOverride = parseFromArg(process.argv.slice(2));
+  if (!scrapingEnabled(await loadConfig())) {
+    throw new Error('Scraping is turned off in Settings (config.json "scrapingEnabled": false)');
+  }
   const release = await acquireLock();
   const runStamp = new Date().toISOString().replace(/[:.]/g, '-');
   let context: BrowserContext | undefined;

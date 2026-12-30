@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [Node.js](https://nodejs.org/) | 22 LTS or newer (developed on 24) | Runs everything: scraper, API server, web app |
 | npm | comes with Node (10+) | Installs the workspace packages |
-| Chromium for Playwright | installed by the command below | The RBC scraper drives a real browser |
+| Chromium for Playwright | installed by the command below | Only for RBC scraping (Settings → Data sources); not needed to import statements |
 | Git | any recent | Cloning the repo |
 
 Optional: Google Chrome. Set `BROWSER_CHANNEL=chrome` in `.env` to scrape with it instead of Playwright's Chromium.
@@ -15,12 +15,12 @@ Optional: Google Chrome. Set `BROWSER_CHANNEL=chrome` in `.env` to scrape with i
 
 ```sh
 npm install                       # all packages (npm workspaces)
-npx playwright install chromium   # browser for the scraper
+npx playwright install chromium   # browser for the scraper (skip if you only import statements)
 ```
 
 ## Configure
 
-Create a `.env` file at the repo root with your RBC login (it is git-ignored):
+Only for scraping: create a `.env` file at the repo root with your RBC login (it is git-ignored):
 
 ```sh
 RBC_USERNAME=your-client-card-or-username

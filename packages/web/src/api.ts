@@ -1,7 +1,24 @@
 import type { AccountBalance, BalanceItem, Config, Rules, Transaction } from '@moneytracker/shared';
 
-export type Status = { lastSuccessfulSync: string | null; scraping: boolean };
+export type Status = {
+  lastSuccessfulSync: string | null;
+  scraping: boolean;
+  dataRoot: string | null; // non-null when not using the real data folder
+};
 export type Balances = { accounts: Record<string, AccountBalance>; items: BalanceItem[] };
+export type ParserInfo = { id: string; label: string; accept: string; needsAccount: boolean };
+export type ImportResult = {
+  accountId: string;
+  accountName: string;
+  newAccount: boolean;
+  period?: { from: string; to: string };
+  rows: number;
+  added: number;
+  alreadyImported: number;
+  duplicates: number;
+  closingBalance?: AccountBalance;
+  sample: Transaction[];
+};
 
 async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const res = await fetch(path, {
@@ -40,4 +57,7 @@ export const api = {
     }),
   saveConfig: (config: Config) => request<Config>('/api/config', { method: 'PUT', body: config }),
   startScrape: () => request<{ startedAt: string }>('/api/scrape', { method: 'POST' }),
+  parsers: () => request<ParserInfo[]>('/api/import/parsers'),
+  importStatement: (body: { parser: string; data: string; account?: string; dryRun?: boolean }) =>
+    request<ImportResult>('/api/import', { method: 'POST', body }),
 };
